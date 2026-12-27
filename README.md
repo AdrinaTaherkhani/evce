@@ -46,4 +46,4 @@ Tasarım denemeleri ve kodun ilk sürümü Claude ile birlikte hazırlandı.
 
 ## Canlı site
 
-Henüz yayında değil.
+https://adrinataherkhani.github.io/evce/
