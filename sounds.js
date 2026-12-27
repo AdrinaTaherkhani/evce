@@ -1,5 +1,5 @@
 /* Every sound is made here with the Web Audio API, no sound files. Each product has its own family with three versions; PICK chooses one. */
-const PICK = Object.assign({ lamp: 0, tv: 0, lock: 0, blind: 0, temp: 0, cam: 0, music: 0 }, {});
+const PICK = Object.assign({ lamp: 0, tv: 1, lock: 1, blind: 0, temp: 0, cam: 2, music: 1 }, {});
 const makeSounds = ac => {
   const bus = ac.createDynamicsCompressor(); bus.threshold.value = -14; bus.ratio.value = 5; bus.connect(ac.destination);
   /* a short room echo, so clicks sound like they happen inside a house */
