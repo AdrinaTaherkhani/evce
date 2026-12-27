@@ -75,7 +75,7 @@ const Mind = (() => {
     if (has('lamp') || (rooms.length && (onoff !== null || n !== null || has('up', 'down')))) {
       const R = rooms.length ? rooms : LAMPS, name = rooms.length ? rooms.map(r => L(r.n, r.en[0].toUpperCase() + r.en.slice(1))).join(', ') : L('Bütün lambalar', 'All lamps');
       if (n !== null && !has('off')) { const v = Math.max(0, Math.min(100, n)); return out(L(`${name}: parlaklık %${v}.`, `${name}: brightness ${v}%.`), () => R.forEach((r, i) => set(r.id, v, i))); }
-      if (has('up', 'down')) { const s = has('up') ? 25 : -25; return out(L(`${name}: ışık ${s > 0 ? 'artırıldı' : 'kısıldı'}.`, `${name}: ${s > 0 ? 'brighter' : 'dimmed'}.`), () => { R.forEach(r => set(r.id, Math.max(5, Math.min(100, HS[r.id] + s)), 1)); sound('tik'); }); }
+      if (has('up', 'down')) { const s = has('up') ? 25 : -25; return out(L(`${name}: ışık ${s > 0 ? 'artırıldı' : 'kısıldı'}.`, `${name}: ${s > 0 ? 'brighter' : 'dimmed'}.`), () => { R.forEach(r => set(r.id, Math.max(5, Math.min(100, HS[r.id] + s)), 1)); sound('tap'); }); }
       if (onoff !== null) return out(L(`${name}: ${onoff ? 'açıldı' : 'kapatıldı'}.`, `${name}: turned ${onoff ? 'on' : 'off'}.`), () => R.forEach((r, i) => set(r.id, onoff ? HS[r.id] || 70 : 0, i)));
       return out(L(status.lamba() + '. Açmamı ya da kapatmamı yazabilirsin.', `${lampsOn()} lamps are on. You can write "turn off the lights".`));
     }

@@ -26,7 +26,7 @@ const Product = (() => {
     box.append(el('section', 'sec half', `<div><h2 class="big">Özellikler</h2><dl>${d.spec.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div><div><h2 class="big">Kurulum</h2><ol>${SETUP[p].map(s => `<li>${s}</li>`).join('')}</ol></div>`));
     box.append(el('div', 'pn big', `<a href="#${a}">${DEV[a].n}</a><a href="#${b}">${DEV[b].n}</a>`)); V.onpointerdown = e => { if (e.target.closest('button')) return; const o = [e.clientX, e.clientY, yaw, pit]; V.setPointerCapture(e.pointerId); V.onpointermove = q => { yaw = o[2] + (q.clientX - o[0]) * .008; pit = Math.max(-.35, Math.min(.9, o[3] + (q.clientY - o[1]) * .005)); }; V.onpointerup = V.onpointercancel = () => V.onpointermove = null; };
   };
-  const pick = k => { pts.forEach((p, i) => { p.h.setAttribute('aria-pressed', i === k); p.bt.setAttribute('aria-pressed', i === k); }); const v = pts[k].v; if (v) { goal = [Math.abs(v.x) > .3 ? -Math.sign(v.x) * .55 : .12, .14]; } sound('tik'); };
+  const pick = k => { pts.forEach((p, i) => { p.h.setAttribute('aria-pressed', i === k); p.bt.setAttribute('aria-pressed', i === k); }); const v = pts[k].v; if (v) { goal = [Math.abs(v.x) > .3 ? -Math.sign(v.x) * .55 : .12, .14]; } sound('tap'); };
   let goal = null;
 
   /* ---------- materials and helpers ---------- */

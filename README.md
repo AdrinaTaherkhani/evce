@@ -11,14 +11,15 @@ Akdeniz Üniversitesi, Web Tasarımı dersi final projesi.
 - **Evini kur:** altı renk grubu, cihaz seçimi ve tasarım gönderme formu
 - **İletişim:** iletişim formu
 - **Ürünler:** lamba, termostat, perde, TV, kilit, hoparlör ve kamera için 3D model, bağlantı ve kurulum
-- **Bu evin arkasında:** marka ve proje bilgisi
+- **Hakkımızda:** marka ve proje bilgisi
 - **404:** fişi çekilmiş ev; ziyaretçi fişi prize takınca ışıklar yanar
 
 Site Türkçe ve İngilizce çalışır, dil menüdeki TR / EN düğmesiyle değişir. Formlar henüz bir adrese iletilmiyor.
 
 ## Dosyalar
 
-- `core.js` ortak durum, ürün bilgileri ve sesler
+- `core.js` ortak durum ve ürün bilgileri
+- `sounds.js` her ürünün sesleri
 - `lang.js` İngilizce metinler ve dil değiştirme
 - `lost.js`, `404.html` 404 sayfası
 - `house.js` 3D ev

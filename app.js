@@ -19,17 +19,51 @@ const control = (id, lamp) => {
   return d;
 };
 
+/* ---------- small plan of the house: used in the menu and on the phone ---------- */
+const ROOMS = { salon: [-8, -5.5, 6.5, 5.5], mutfak: [-1.5, -5.5, 4.5, 5.5], cocuk: [3, -5.5, 5, 5.5], yatak: [-8, 0, 4.8, 5.5], calisma: [3, 0, 5, 5.5] };
+const icon = id => `<svg class="icn" viewBox="-24 -24 48 48" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
+const NS = 'http://www.w3.org/2000/svg', sv = (tag, at, p) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); p.append(e); return e; };
+let gid = 0;
+const miniPlan = tapRoom => {
+  const s = sv('svg', { class: 'mini', viewBox: '-8.2 -5.7 16.4 11.4' }, el('div')), g = 'gl' + gid++; s.innerHTML = `<defs><radialGradient id="${g}"><stop stop-color="#FFB35E" stop-opacity=".95"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></radialGradient></defs>`;
+  LAMPS.forEach(l => { const [x, y, w, h] = ROOMS[l.id], c = 'c' + gid++; const cp = sv('clipPath', { id: c }, s); sv('rect', { x, y, width: w, height: h }, cp); const r = sv('g', { 'clip-path': `url(#${c})`, class: 'room' }, s), b = sv('circle', { cx: Math.max(x + 1, Math.min(x + w - 1, l.p[0])), cy: Math.max(y + 1, Math.min(y + h - 1, l.p[2])), r: 4.6, fill: `url(#${g})` }, r); watch(h => b.style.opacity = h[l.id] / 100);
+    if (tapRoom) { const t = sv('rect', { x, y, width: w, height: h, class: 'hit', role: 'switch', tabindex: 0, 'aria-label': l.n + ' lambası' }, s); const f = () => set(l.id, HS[l.id] ? 0 : 70); t.onclick = f; t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; watch(h => t.setAttribute('aria-checked', !!h[l.id])); } });
+  const p = sv('g', { class: 'pl' }, s); p.innerHTML = $('plan').innerHTML; return s;
+};
+
 /* ---------- the phone ---------- */
 const Phone = { on: false, cards: {} };
-Phone.toggle = (v, id) => { Phone.on = v; $('tel').classList.toggle('on', v); $('tel').inert = !v; document.body.classList.toggle('phone', v); $('call').setAttribute('aria-expanded', v); if (!v) { $('call').focus({ preventScroll: true }); return; } if (view === 'ana') { House.zoom(null); popups(); if (innerWidth < 961) $('stage').scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }); else $('ev').scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }); } $('tx').focus({ preventScroll: true }); const c = Phone.cards[id]; Object.values(Phone.cards).forEach(x => x.classList.toggle('hit', x === c)); $('ts').scrollTop = c ? c.offsetTop - 80 : 0; };
-{ const s = el('div', 'sc');
-  [['Sabah', () => { LAMPS.forEach(l => set(l.id, l.id === 'mutfak' ? 60 : 0, 1)); set('blind', 0); set('night', 0); }], ['Akşam', () => { LAMPS.forEach(l => set(l.id, 60, 1)); sound('on'); set('blind', 100, 1); set('night', 1); }], ['Film', () => { LAMPS.forEach(l => set(l.id, l.id === 'salon' ? 20 : 0, 1)); set('blind', 100); set('tv', 1, 1); set('night', 1); }], ['Hepsini kapat', () => { LAMPS.forEach(l => set(l.id, 0, 1)); set('tv', 0, 1); set('music', 0, 1); sound('off'); }]].forEach(([n, f]) => { const b = el('button', '', n); b.onclick = f; s.append(b); });
-  $('ts').append(s);
-  IDS.forEach(id => { const c = el('section', 'pc'), h = el('header', '', `<h3>${DEV[id].n}</h3><span></span>`); watch(() => h.lastChild.textContent = status[id]()); c.append(h, control(id)); Phone.cards[id] = c; $('ts').append(c); }); }
+Phone.toggle = (v, id) => { Phone.on = v; $('tel').classList.toggle('on', v); $('tel').inert = !v; document.body.classList.toggle('phone', v); $('call').setAttribute('aria-expanded', v); sound('tap'); if (!v) { $('call').focus({ preventScroll: true }); return; } clock(); if (view === 'ana') { House.zoom(null); popups(); (innerWidth < 961 ? $('stage') : $('ev')).scrollIntoView({ block: 'start', behavior: RM ? 'auto' : 'smooth' }); } $('tx').focus({ preventScroll: true }); const c = Phone.cards[id]; Object.values(Phone.cards).forEach(x => x.classList.toggle('hit', x === c)); $('ts').scrollTop = c ? c.offsetTop - 80 : 0; };
+const hm = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }), clock = () => $('clk').textContent = hm(); clock(); setInterval(clock, 15000);
+/* estimated power use, worked out from what is switched on */
+const watts = s => Math.round(s.power * (9 + LAMPS.reduce((t, l) => t + s[l.id] * .12, 0) + s.tv * 85 + s.music * (6 + s.vol * .24) + s.cam * 5));
+{ const st = el('div', 'tiles'); [['Sıcaklık', s => deg(s.temp)], ['Kapı', () => status.kilit()], ['Tüketim', s => watts(s) + ' W']].forEach(([n, f]) => { const t = el('div', '', `<span>${n}</span><b class="big"></b>`); watch(s => t.lastChild.textContent = f(s)); st.append(t); });
+  const pl = el('section', 'pc', '<header><h3>Odalar</h3><span></span></header>'); watch(() => pl.querySelector('span').textContent = status.lamba()); pl.append(miniPlan(true), el('p', 'hint', 'Işığı açmak için odaya dokun'));
+  const s = el('div', 'sc'), SI = ['M0-8A8 8 0 1 1-.1-8M0-18V-14M0 14V18M-18 0H-14M14 0H18M-13-13L-10-10M10 10L13 13M13-13L10-10M-10 10L-13 13', 'M8-14A15 15 0 1 0 14 10A13 13 0 0 1 8-14', 'M-16-12H16V12H-16ZM-4-6L6 0L-4 6Z', 'M0-17V-2M-9-12A14 14 0 1 0 9-12'];
+  [['Sabah', () => { LAMPS.forEach(l => set(l.id, l.id === 'mutfak' ? 60 : 0, 1)); set('blind', 0, 1); set('night', 0, 1); }], ['Akşam', () => { LAMPS.forEach(l => set(l.id, 60, 1)); set('blind', 100, 1); set('night', 1, 1); }], ['Film', () => { LAMPS.forEach(l => set(l.id, l.id === 'salon' ? 20 : 0, 1)); set('blind', 100, 1); set('tv', 1, 1); set('night', 1, 1); }], ['Hepsini kapat', () => { LAMPS.forEach(l => set(l.id, 0, 1)); set('tv', 0, 1); set('music', 0, 1); }]].forEach(([n, f], i) => { const b = el('button', '', `<svg class="icn" viewBox="-24 -24 48 48" aria-hidden="true"><path d="${SI[i]}"/></svg><span>${n}</span>`); b.onclick = () => { f(); i === 3 ? sound('lamp', 0) : sound('scene'); }; s.append(b); });
+  $('ts').append(st, pl, s);
+  IDS.forEach(id => { const c = el('section', 'pc'), h = el('header', '', `${icon(id)}<h3>${DEV[id].n}</h3><span></span>`); watch(() => h.lastChild.textContent = status[id]()); c.append(h);
+    if (id === 'hoparlor') { const e = el('div', 'eq', '<i></i>'.repeat(28)); [...e.children].forEach((b, i) => { b.style.animationDelay = -(i * .37 % 1.1) + 's'; b.style.setProperty('--h', .35 + .65 * Math.abs(Math.sin(i * 1.7))); }); watch(s => { e.classList.toggle('on', !!(s.music && s.power)); e.style.setProperty('--v', .2 + s.vol / 125); }); c.append(e); }
+    if (id === 'perde') { const w = el('div', 'win', '<i></i>'); watch(s => w.firstChild.style.height = 6 + s.blind * .94 + '%'); c.append(w); }
+    c.append(control(id));
+    if (id === 'termostat') { const d = c.querySelector('.deg'), r = el('div', 'r1'), mk = (t, n, v) => { const b = el('button', 'pm', t); b.setAttribute('aria-label', n); b.onclick = () => set('temp', Math.max(16, Math.min(28, HS.temp + v))); return b; }; d.replaceWith(r); r.append(mk('−', 'Yarım derece azalt', -.5), d, mk('+', 'Yarım derece artır', .5)); }
+    Phone.cards[id] = c; $('ts').append(c); });
+  /* last things that happened in the house */
+  const lg = el('section', 'pc', '<header><h3>Son işlemler</h3></header><ol class="log"></ol>'), list = [], names = { temp: ['termostat'], blind: ['perde'], tv: ['tv'], lock: ['kilit'], music: ['hoparlor'], vol: ['hoparlor'], cam: ['kamera'] };
+  const show = () => { lg.lastChild.replaceChildren(...list.map(e => { const l = LAMPS.find(l => l.id === e.k), i = el('li', '', `<time>${e.t}</time><span></span><b></b>`); i.children[1].textContent = l ? say(l.n + ' lambası') : say(DEV[names[e.k][0]].n); i.children[2].textContent = l ? (e.v ? pct(e.v) : L('Kapalı', 'Off')) : e.k === 'temp' ? deg(e.v) : e.k === 'blind' ? pct(e.v) : e.k === 'vol' ? L('Ses ', 'Volume ') + pct(e.v) : e.k === 'lock' ? (e.v ? L('Kilitlendi', 'Locked') : L('Açıldı', 'Unlocked')) : e.v ? L('Açıldı', 'On') : L('Kapandı', 'Off'); return i; })); lg.hidden = !list.length; };
+  watch((s, k) => { if (k && (names[k] || LAMPS.some(l => l.id === k))) { if (list[0] && list[0].k === k) list.shift(); list.unshift({ k, v: s[k], t: hm() }); list.length = Math.min(list.length, 6); } show(); }); $('ts').append(lg); }
 $('call').onclick = $('call2').onclick = () => Phone.toggle(true); $('tx').onclick = () => Phone.toggle(false);
 
 /* ---------- list of devices: menu and the end of every page ---------- */
 document.querySelectorAll('[data-objs]').forEach(box => { [...IDS.slice(0, 7)].forEach(id => { const a = el('a', '', `<b class="big">${DEV[id].n}</b><small></small>`); a.href = '#' + id; watch(() => a.lastChild.textContent = status[id]()); box.append(a); }); const b = el('button', '', '<b class="big">Telefon</b><small>Hepsini yönet</small>'); b.onclick = () => { menu(false); Phone.toggle(true); }; box.append(b); });
+
+/* the plan in the menu: pointing at a device shows where it lives and how it reaches the hub */
+{ const m = miniPlan(), HUB = [.75, -2], seen = {}; m.classList.add('mm'); $('mmap').append(m);
+  [...ALL].forEach(id => { const P = DOTS.filter(d => d.id === id), g = sv('g', { class: 'dv1' }, m); P.forEach(d => { const x = Math.max(-7.6, Math.min(7.6, d.p[0])), z = Math.max(-5.1, Math.min(5.3, d.p[2])); sv('path', { class: 'wa', d: `M${x} ${z}V${HUB[1]}H${HUB[0]}` }, g); sv('circle', { cx: x, cy: z, r: .17 }, g); }); seen[id] = g; g.onclick = () => { location.hash = id; if (page === id) menu(false); }; g.onpointerenter = () => point(id); });
+  sv('circle', { cx: HUB[0], cy: HUB[1], r: .42, class: 'hub' }, m); sv('circle', { cx: HUB[0], cy: HUB[1], r: .16, class: 'hub2' }, m);
+  const point = id => { m.classList.toggle('sel', !!id); ALL.forEach(k => seen[k].classList.toggle('on', k === id || id === 'telefon')); const t = !id ? 'Bir cihazın üzerine gel, evdeki yerini gör' : id === 'telefon' ? 'Bütün cihazları tek yerden yönetir.' : id === 'tahta' ? 'El yazını okur, evi ona göre ayarlar.' : DEV[id].t; $('mcap').textContent = say(t); point.id = id; };
+  $('full').querySelectorAll('.objs > *, .pages a[href="#tahta"]').forEach(a => { const id = a.hash ? a.hash.slice(1) : 'telefon'; a.addEventListener('pointerenter', () => point(id)); a.addEventListener('focus', () => point(id)); a.addEventListener('pointerleave', () => point(null)); });
+  m.addEventListener('pointerleave', () => point(null)); point(null); onLang.push(() => point(point.id)); }
 
 /* ---------- the map ---------- */
 let view = '', sel = DOTS[0];
@@ -51,7 +85,7 @@ DOTS.forEach(o => {
   const l = LAMPS.find(l => l.id === o.lamp), n = l ? l.n + ' lambası' : nameOf(o.id);
   o.el = el('button', 'dot' + (l ? ' lamp' : '')); o.el.setAttribute('aria-label', n); o.tag = el('span', 'tag', l ? l.n : n); $('dots').append(o.el, o.tag);
   /* a lamp switches straight away, everything else is shown up close */
-  o.el.onclick = () => { if (view !== 'ana') { location.hash = o.id; return; } choose(o); if (l) set(l.id, HS[l.id] ? 0 : 70); else { sound('tik'); zoom(o); } };
+  o.el.onclick = () => { if (view !== 'ana') { location.hash = o.id; return; } choose(o); if (l) set(l.id, HS[l.id] ? 0 : 70); else { sound('tap'); zoom(o); } };
 });
 [...new Set(DOTS.map(o => o.id))].forEach(id => { const o = DOTS.find(o => o.id === id), b = el('button', '', nameOf(id)); b.onclick = () => { choose(o); zoom(id === 'lamba' ? null : o); }; DOTS.filter(d => d.id === id).forEach(d => d.tab = b); $('tabs').append(b); });
 $('home').onclick = () => zoom(null);
@@ -62,27 +96,27 @@ const heat = t => set('temp', Math.max(16, Math.min(28, Math.round(t * 2) / 2)))
 watch(s => { const a = (s.temp - 16) * 22.5 - 135, k = polar(a, 92); $('ta').setAttribute('d', arc(-135, Math.max(-134.9, a), 92)); $('kn').setAttribute('cx', k[0]); $('kn').setAttribute('cy', k[1]); $('tv').textContent = deg(s.temp); $('dial').setAttribute('aria-valuenow', s.temp); });
 const drag = (e, f) => { let on = false; e.onpointerdown = v => { v.stopPropagation(); v.preventDefault(); e.focus({ preventScroll: true }); on = true; e.setPointerCapture(v.pointerId); f(v); }; e.onpointermove = v => on && f(v); e.onpointerup = e.onpointercancel = () => on = false; };
 const keys = (e, f) => e.onkeydown = v => { const s = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[v.key]; if (s) { v.preventDefault(); f(s); } };
-drag($('dial'), e => { const b = $('dial').getBoundingClientRect(); let a = Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI; const c = (HS.temp - 16) * 22.5 - 135; if (Math.abs(a) > 135) a = a > 0 ? 135 : -135; if (Math.abs(a - c) > 200) return; const o = HS.temp; heat((a + 135) / 22.5 + 16); if (o !== HS.temp) sound('tik'); });
+drag($('dial'), e => { const b = $('dial').getBoundingClientRect(); let a = Math.atan2(e.clientX - b.left - b.width / 2, -(e.clientY - b.top - b.height / 2)) * 180 / Math.PI; const c = (HS.temp - 16) * 22.5 - 135; if (Math.abs(a) > 135) a = a > 0 ? 135 : -135; if (Math.abs(a - c) > 200) return; heat((a + 135) / 22.5 + 16); });
 keys($('dial'), s => heat(HS.temp + s / 2));
 /* lamp brightness by sliding up and down */
 const lampSet = v => sel.lamp && set(sel.lamp, Math.round(Math.max(0, Math.min(100, v))));
 const lumi = () => { const v = HS[sel.lamp] || 0; $('lf').style.transform = `translateY(${100 - v}%)`; $('lp').textContent = pct(v); $('lp').style.color = v > 54 ? '#2A2B2B' : '#fff'; $('lum').setAttribute('aria-valuenow', v); };
 drag($('lum'), e => { const b = $('lum').getBoundingClientRect(); lampSet((b.bottom - e.clientY) / b.height * 100); }); keys($('lum'), s => lampSet((HS[sel.lamp] || 0) + s * 5)); watch(lumi);
-House.place = () => { if (!House.scr) return; const [W, H] = House.size(), z = W < 700 ? 104 : 122, q = House.scr(...DOTS.find(o => o.id === 'termostat').p), u = House.scr(...(sel.lamp ? sel.p : DOTS[1].p)); $('dial').style.left = Math.max(z, Math.min(W - z, q[0] + z * 1.15)) + 'px'; $('dial').style.top = Math.max(z, Math.min(H - z, q[1] + 20)) + 'px'; $('lum').style.left = Math.max(56, Math.min(W - 60, u[0] + (W < 700 ? 74 : 120))) + 'px'; $('lum').style.top = Math.max(130, Math.min(H - 130, u[1] + 30)) + 'px'; };
+House.place = () => { if (!House.scr) return; Lost.redraw(); const [W, H] = House.size(), z = W < 700 ? 104 : 122, q = House.scr(...DOTS.find(o => o.id === 'termostat').p), u = House.scr(...(sel.lamp ? sel.p : DOTS[1].p)); $('dial').style.left = Math.max(z, Math.min(W - z, q[0] + z * 1.15)) + 'px'; $('dial').style.top = Math.max(z, Math.min(H - z, q[1] + 20)) + 'px'; $('lum').style.left = Math.max(56, Math.min(W - 60, u[0] + (W < 700 ? 74 : 120))) + 'px'; $('lum').style.top = Math.max(130, Math.min(H - 130, u[1] + 30)) + 'px'; };
 /* ways to look at the house */
 const press = (b, v) => $(b).setAttribute('aria-pressed', v);
 $('night').onclick = () => set('night', HS.night ? 0 : 1); watch(s => press('night', !!s.night));
 $('all').onclick = () => { House.all = !House.all; press('all', House.all); House.overlay(); };
 $('eye').onclick = () => { House.eyes = !House.eyes; press('eye', House.eyes); $('stage').classList.add('sw'); setTimeout(() => { document.body.classList.toggle('eyes', House.eyes); House.sync(); setTimeout(() => $('stage').classList.remove('sw'), 90); }, 240); };
-const TITLE = $('oda').innerHTML; $('plug').onclick = () => { set('power', HS.power ? 0 : 1); if (!HS.power) sound('off'); else sound('on'); };
+const TITLE = $('oda').innerHTML; $('plug').onclick = () => { set('power', HS.power ? 0 : 1); sound(HS.power ? 'plug' : 'lamp', 0); };
 watch((s, k) => { if (k && k !== 'power' && k !== 'lang') return; document.body.classList.toggle('off', !s.power); press('plug', !s.power); $('oda').innerHTML = s.power ? TITLE : 'Elektrik<br>kesildi'; translate($('oda')); if (k === 'power') { melody(); zoom(null); } });
 watch(() => $('stat').textContent = L(`${status.lamba()}. Sıcaklık ${deg(HS.temp)}. Kapı ${HS.lock ? 'kilitli' : 'açık'}. TV ${HS.tv ? 'açık' : 'kapalı'}.`, `${status.lamba()}. Temperature ${deg(HS.temp)}. Door ${HS.lock ? 'locked' : 'unlocked'}. TV ${HS.tv ? 'on' : 'off'}.`));
 
 /* ---------- build your house ---------- */
 const swatches = {};
-for (const k in PAL) { const h = el('h2', '', `${PAL[k][0]} <span></span>`), s = el('div', 'sw'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', PAL[k][0]); PAL[k][1].forEach((c, i) => { const b = el('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', NAMES[c]); b.title = NAMES[c]; b.onclick = () => { U[k] = i; sound('tik'); choices(); }; s.append(b); }); swatches[k] = [h.lastChild, s]; $('kur').append(h, s); }
+for (const k in PAL) { const h = el('h2', '', `${PAL[k][0]} <span></span>`), s = el('div', 'sw'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', PAL[k][0]); PAL[k][1].forEach((c, i) => { const b = el('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', NAMES[c]); b.title = NAMES[c]; b.onclick = () => { U[k] = i; sound('tap'); choices(); }; s.append(b); }); swatches[k] = [h.lastChild, s]; $('kur').append(h, s); }
 const devBox = el('div', 'dv'), devH = el('h2'); $('kur').append(devH, devBox);
-ALL.forEach(id => { const b = el('button', '', nameOf(id)); b.onclick = () => { U.dev = U.dev.includes(id) ? U.dev.filter(x => x !== id) : ALL.filter(x => x === id || U.dev.includes(x)); sound('tik'); choices(); }; b.dataset.id = id; devBox.append(b); });
+ALL.forEach(id => { const b = el('button', '', nameOf(id)); b.onclick = () => { U.dev = U.dev.includes(id) ? U.dev.filter(x => x !== id) : ALL.filter(x => x === id || U.dev.includes(x)); sound('tap'); choices(); }; b.dataset.id = id; devBox.append(b); });
 const pickName = k => say(NAMES[PAL[k][1][U[k]]]);
 const choices = () => {
   for (const k in PAL) { swatches[k][0].textContent = pickName(k); [...swatches[k][1].children].forEach((b, i) => b.setAttribute('aria-pressed', i === U[k])); }
@@ -100,14 +134,14 @@ const full = v => v.trim() ? '' : L('Bu alan boş kalmış.', 'This field is emp
 const check = L => { let bad; L.forEach(([i, m, f]) => { const t = f($(i).value); $(m).textContent = t; $(i).setAttribute('aria-invalid', !!t); if (t && !bad) bad = $(i); }); if (bad) bad.focus(); return !bad; };
 const note = () => L('Bu site bir okul projesi olduğu için form henüz gerçek bir adrese iletilmiyor.', 'This site is a school project, so the form is not sent to a real address yet.');
 $('frm').onsubmit = e => { e.preventDefault(); $('ok').textContent = check([['fa', 'ea', full], ['fe', 'ee', mail], ['fm', 'em', v => v.trim().length > 4 ? '' : L('Mesajını biraz daha ayrıntılı yaz.', 'Write a little more in your message.')]]) ? (set('lock', 0), L(`Teşekkürler ${$('fa').value.trim()}, mesajın hazır.`, `Thank you ${$('fa').value.trim()}, your message is ready.`) + ' ' + note()) : ''; };
-$('ord').onsubmit = e => { e.preventDefault(); if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return $('ok2').textContent = ''; store.put('siparis', { ev: U.name || 'Bizim ev', secim: Object.fromEntries(Object.keys(PAL).map(k => [k, pickName(k)])), cihaz: U.dev, tip: $('oh').value, sehir: $('oc').value, not: $('on').value }); sound('on'); $('ok2').textContent = L(`Teşekkürler ${$('oa').value.trim()}, "${U.name || 'Bizim ev'}" tasarımın hazır.`, `Thank you ${$('oa').value.trim()}, your design "${U.name || 'Our house'}" is ready.`) + ' ' + note(); };
+$('ord').onsubmit = e => { e.preventDefault(); if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return $('ok2').textContent = ''; store.put('siparis', { ev: U.name || 'Bizim ev', secim: Object.fromEntries(Object.keys(PAL).map(k => [k, pickName(k)])), cihaz: U.dev, tip: $('oh').value, sehir: $('oc').value, not: $('on').value }); sound('scene'); $('ok2').textContent = L(`Teşekkürler ${$('oa').value.trim()}, "${U.name || 'Bizim ev'}" tasarımın hazır.`, `Thank you ${$('oa').value.trim()}, your design "${U.name || 'Our house'}" is ready.`) + ' ' + note(); };
 
 /* ---------- pages ---------- */
 const menu = v => { document.body.classList.toggle('open', v); $('full').inert = !v; $('menu').setAttribute('aria-expanded', v); $('menu').textContent = say(v ? 'Kapat' : 'Menü'); };
-$('menu').onclick = () => menu(!document.body.classList.contains('open')); menu(false);
+$('menu').onclick = () => (sound('tap'), menu(!document.body.classList.contains('open'))); menu(false);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('open')) menu(false); else if (Phone.on) Phone.toggle(false); else if (House.zoomed && view === 'ana') zoom(null); });
 let page = '';
-const title = () => { const n = { ana: '', tahta: 'Tahta', 'evini-kur': 'Evini kur', iletisim: 'İletişim', hakkinda: 'Bu evin arkasında', yok: '404' }[page] ?? DEV[page].n; document.title = n ? say(n) + ' | Evce' : 'Evce'; };
+const title = () => { const n = { ana: '', tahta: 'Tahta', 'evini-kur': 'Evini kur', iletisim: 'İletişim', hakkinda: 'Hakkımızda', yok: '404' }[page] ?? DEV[page].n; document.title = n ? say(n) + ' | Evce' : 'Evce'; };
 const route = () => {
   const h = location.hash.slice(1), p = DEV[h] || ['tahta', 'evini-kur', 'iletisim', 'hakkinda'].includes(h) ? h : ['ana', 'ev'].includes(h) || (!h && !document.body.dataset.lost) ? 'ana' : 'yok', v = DEV[p] ? 'urun' : p; menu(false);
   if (p === page) return; page = p; view = v; document.body.dataset.view = v;
@@ -125,6 +159,6 @@ const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); location
 addEventListener('hashchange', route);
 try { buildHouse($('wb')); } catch (e) { console.error(e); $('c3').outerHTML = '<p style="padding:200px 24px">3D ev bu cihazda açılamadı.</p>'; }
 $('plan2').innerHTML = $('plan').innerHTML;
-document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tik'); setLang(b.dataset.l); });
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tap'); setLang(b.dataset.l); });
 onLang.push(choices, () => { if (page) title(); $('ok').textContent = $('ok2').textContent = ''; document.querySelectorAll('.er').forEach(e => e.textContent = ''); });
 choose(DOTS[0]); choices(); route(); setLang(lang);
