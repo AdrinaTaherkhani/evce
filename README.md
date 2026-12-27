@@ -16,7 +16,7 @@ Akdeniz Üniversitesi, Web Tasarımı dersi final projesi.
 
 - HTML, CSS, JavaScript
 - [Three.js](https://threejs.org) 0.147
-- Yazı tipleri: Archivo ve Caveat (Google Fonts)
+- Yazı tipleri: Archivo (Google Fonts)
 
 ## Kurulum
 
