@@ -1,26 +1,38 @@
 # Evce
 
-Evce, seninle konuşan bir akıllı evin web sitesidir. Ziyaretçi evi üstten görür, bir cihaza dokununca odaya yaklaşır ve evi kendisi yönetir. Ev de ona cevap yazar.
+Evce, evdeki cihazları tek yerden yöneten akıllı ev sisteminin web sitesidir. Ziyaretçi evi üstten görür, lambaları tek tek açıp kapatır ve bütün cihazları telefon panelinden yönetir.
 
 Akdeniz Üniversitesi, Web Tasarımı dersi final projesi.
 
 ## Sayfalar
 
 - **Ev:** 3D ev, cihazlar ve bağlantıları
-- **Tahta:** çizim, not ve plan için yazı tahtası
-- **Evini kur:** duvar, koltuk, zemin ve cihaz seçimi
+- **Tahta:** Türkçe ve İngilizce el yazısını okuyan, evi ayarlayan yazı tahtası
+- **Evini kur:** altı renk grubu, cihaz seçimi ve tasarım gönderme formu
+- **İletişim:** iletişim formu
+- **Ürünler:** lamba, termostat, perde, TV, kilit, hoparlör ve kamera için 3D model, bağlantı ve kurulum
+- **Bu evin arkasında:** marka ve proje bilgisi
 
-İletişim sayfası, 404 sayfası ve İngilizce sürüm hazırlanıyor.
+404 sayfası ve İngilizce sürüm hazırlanıyor. Formlar henüz bir adrese iletilmiyor.
+
+## Dosyalar
+
+- `core.js` ortak durum, ürün bilgileri ve sesler
+- `house.js` 3D ev
+- `products.js` ürün modelleri
+- `reader.js`, `hand.json` el yazısı okuma modeli
+- `board.js` tahta
+- `app.js` sayfalar, menü, telefon paneli ve formlar
 
 ## Teknolojiler
 
 - HTML, CSS, JavaScript
 - [Three.js](https://threejs.org) 0.147
-- Yazı tipleri: Archivo ve Caveat (Google Fonts)
+- Yazı tipi: Archivo (Google Fonts)
 
 ## Kurulum
 
-Kurulum gerekmez. Depoyu indir ve `index.html` dosyasını tarayıcıda aç.
+Depoyu indir, klasörde `python3 -m http.server` çalıştır ve tarayıcıda `localhost:8000` adresini aç. Dosyayı çift tıklayarak açarsan el yazısı modeli yüklenmez.
 
 ## Yapay zeka kullanımı
 
