@@ -6,8 +6,7 @@ const IDS = Object.keys(DEV), ALL = ['tahta', ...IDS], nameOf = id => id === 'ta
 const key = (label, k, on = 1) => { const b = el('button', 'key'); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); b.onclick = () => set(k, HS[k] ? 0 : on); watch(s => b.setAttribute('aria-checked', !!s[k])); return b; };
 const slider = (label, k, a, z, step, text) => { const i = el('input'); Object.assign(i, { type: 'range', min: a, max: z, step }); i.setAttribute('aria-label', label); i.oninput = () => set(k, +i.value); watch(s => { i.value = s[k]; i.style.setProperty('--v', (s[k] - a) / (z - a) * 100 + '%'); i.setAttribute('aria-valuetext', text(s[k])); }); return i; };
 const rowOf = (label, right) => { const r = el('div', 'r1'); r.append(el('span', '', label), right); return r; };
-const pct = v => '%' + v;
-const lampCtl = l => { const d = el('div', 'ctl'), o = el('output'), w = el('span', 'r1'); w.append(o, key(l.n + ' lambası', l.id, 70)); watch(s => o.textContent = s[l.id] ? pct(s[l.id]) : 'Kapalı'); d.append(rowOf(l.n, w), slider(l.n + ' lambası parlaklığı', l.id, 0, 100, 5, pct)); return d; };
+const lampCtl = l => { const d = el('div', 'ctl'), o = el('output'), w = el('span', 'r1'); w.append(o, key(l.n + ' lambası', l.id, 70)); watch(s => o.textContent = s[l.id] ? pct(s[l.id]) : L('Kapalı', 'Off')); d.append(rowOf(l.n, w), slider(l.n + ' lambası parlaklığı', l.id, 0, 100, 5, pct)); return d; };
 const control = (id, lamp) => {
   const d = el('div', 'ctl');
   if (id === 'lamba') return lamp ? lampCtl(LAMPS.find(l => l.id === lamp)) : (LAMPS.forEach(l => d.append(lampCtl(l))), d);
@@ -44,7 +43,7 @@ const infoOf = o => infos[o.lamp || o.id] ||= (() => {
   if (l) { const z = el('button', 'btn', 'Yaklaş'); z.style.marginLeft = '8px'; z.onclick = () => zoom(o); d.append(z); }
   return d;
 })();
-let ft; const showInfo = o => { info.classList.add('out'); clearTimeout(ft); ft = setTimeout(() => { info.replaceChildren(infoOf(o)); info.classList.remove('out'); }, info.firstChild ? 200 : 0); };
+let ft; const showInfo = o => { info.classList.add('out'); clearTimeout(ft); ft = setTimeout(() => { info.replaceChildren(infoOf(o)); translate(info); info.classList.remove('out'); }, info.firstChild ? 200 : 0); };
 const popups = () => { const z = House.zoomed && HS.power && !Phone.on; [['dial', 'termostat'], ['lum', 'lamba']].forEach(([i, id]) => { const v = z && sel.id === id; $(i).classList.toggle('on', v); $(i).tabIndex = v ? 0 : -1; }); lumi(); House.place(); };
 const zoom = o => { if (o && innerWidth < 961) $('stage').scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); House.zoom(o); popups(); };
 const choose = o => { sel = House.sel = o; showInfo(o); DOTS.forEach(d => { if (d.tab) d.tab.setAttribute('aria-pressed', d.id === o.id); }); House.sync(); };
@@ -76,47 +75,49 @@ $('night').onclick = () => set('night', HS.night ? 0 : 1); watch(s => press('nig
 $('all').onclick = () => { House.all = !House.all; press('all', House.all); House.overlay(); };
 $('eye').onclick = () => { House.eyes = !House.eyes; press('eye', House.eyes); $('stage').classList.add('sw'); setTimeout(() => { document.body.classList.toggle('eyes', House.eyes); House.sync(); setTimeout(() => $('stage').classList.remove('sw'), 90); }, 240); };
 const TITLE = $('oda').innerHTML; $('plug').onclick = () => { set('power', HS.power ? 0 : 1); if (!HS.power) sound('off'); else sound('on'); };
-watch((s, k) => { if (k && k !== 'power') return; document.body.classList.toggle('off', !s.power); press('plug', !s.power); $('oda').innerHTML = s.power ? TITLE : 'Elektrik<br>kesildi'; if (k) { melody(); zoom(null); } });
-watch(() => $('stat').textContent = `${status.lamba()}. Sıcaklık ${deg(HS.temp)}. Kapı ${HS.lock ? 'kilitli' : 'açık'}. TV ${HS.tv ? 'açık' : 'kapalı'}.`);
+watch((s, k) => { if (k && k !== 'power' && k !== 'lang') return; document.body.classList.toggle('off', !s.power); press('plug', !s.power); $('oda').innerHTML = s.power ? TITLE : 'Elektrik<br>kesildi'; translate($('oda')); if (k === 'power') { melody(); zoom(null); } });
+watch(() => $('stat').textContent = L(`${status.lamba()}. Sıcaklık ${deg(HS.temp)}. Kapı ${HS.lock ? 'kilitli' : 'açık'}. TV ${HS.tv ? 'açık' : 'kapalı'}.`, `${status.lamba()}. Temperature ${deg(HS.temp)}. Door ${HS.lock ? 'locked' : 'unlocked'}. TV ${HS.tv ? 'on' : 'off'}.`));
 
 /* ---------- build your house ---------- */
 const swatches = {};
 for (const k in PAL) { const h = el('h2', '', `${PAL[k][0]} <span></span>`), s = el('div', 'sw'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', PAL[k][0]); PAL[k][1].forEach((c, i) => { const b = el('button'); b.style.setProperty('--c', c); b.setAttribute('aria-label', NAMES[c]); b.title = NAMES[c]; b.onclick = () => { U[k] = i; sound('tik'); choices(); }; s.append(b); }); swatches[k] = [h.lastChild, s]; $('kur').append(h, s); }
 const devBox = el('div', 'dv'), devH = el('h2'); $('kur').append(devH, devBox);
 ALL.forEach(id => { const b = el('button', '', nameOf(id)); b.onclick = () => { U.dev = U.dev.includes(id) ? U.dev.filter(x => x !== id) : ALL.filter(x => x === id || U.dev.includes(x)); sound('tik'); choices(); }; b.dataset.id = id; devBox.append(b); });
-const pickName = k => NAMES[PAL[k][1][U[k]]];
+const pickName = k => say(NAMES[PAL[k][1][U[k]]]);
 const choices = () => {
   for (const k in PAL) { swatches[k][0].textContent = pickName(k); [...swatches[k][1].children].forEach((b, i) => b.setAttribute('aria-pressed', i === U[k])); }
-  [...devBox.children].forEach(b => b.setAttribute('aria-pressed', U.dev.includes(b.dataset.id))); devH.textContent = `Cihazlar (${U.dev.length})`;
-  $('cname').textContent = U.name || 'Bizim ev'; const low = k => pickName(k).toLocaleLowerCase('tr');
-  $('cdesc').textContent = `${pickName('wall')} duvar, ${low('sofa')} koltuk, ${low('floor')} zemin ve ${U.dev.length} akıllı cihaz.`;
-  $('list').innerHTML = Object.keys(PAL).map(k => `<dt>${PAL[k][0]}</dt><dd>${pickName(k)}</dd>`).join('') + `<dt>Cihazlar</dt><dd>${U.dev.map(nameOf).join(', ') || 'Seçilmedi'}</dd>`;
+  [...devBox.children].forEach(b => b.setAttribute('aria-pressed', U.dev.includes(b.dataset.id))); devH.textContent = `${say('Cihazlar')} (${U.dev.length})`;
+  $('cname').textContent = U.name || say('Bizim ev'); const low = k => pickName(k).toLocaleLowerCase(lang);
+  $('cdesc').textContent = L(`${pickName('wall')} duvar, ${low('sofa')} koltuk, ${low('floor')} zemin ve ${U.dev.length} akıllı cihaz.`, `${pickName('wall')} walls, ${low('sofa')} sofa, ${low('floor')} floor and ${U.dev.length} smart ${U.dev.length === 1 ? 'device' : 'devices'}.`);
+  $('list').innerHTML = Object.keys(PAL).map(k => `<dt>${say(PAL[k][0])}</dt><dd>${pickName(k)}</dd>`).join('') + `<dt>${say('Cihazlar')}</dt><dd>${U.dev.map(id => say(nameOf(id))).join(', ') || say('Seçilmedi')}</dd>`;
   store.put('ev2', U); House.paint(); House.overlay(); dots();
 };
 const dots = () => DOTS.forEach(o => o.el.hidden = view === 'evini-kur' && !U.dev.includes(o.id));
-$('hn').value = U.name; $('hn').oninput = () => { U.name = $('hn').value.trim(); $('cname').textContent = U.name || 'Bizim ev'; store.put('ev2', U); };
+$('hn').value = U.name; $('hn').oninput = () => { U.name = $('hn').value.trim(); $('cname').textContent = U.name || say('Bizim ev'); store.put('ev2', U); };
 
 /* ---------- forms ---------- */
-const full = v => v.trim() ? '' : 'Bu alan boş kalmış.', mail = v => /^\S+@\S+\.\S+$/.test(v) ? '' : 'E-posta adresini kontrol et. Örnek: ad@site.com';
+const full = v => v.trim() ? '' : L('Bu alan boş kalmış.', 'This field is empty.'), mail = v => /^\S+@\S+\.\S+$/.test(v) ? '' : L('E-posta adresini kontrol et. Örnek: ad@site.com', 'Check your email address. Example: name@site.com');
 const check = L => { let bad; L.forEach(([i, m, f]) => { const t = f($(i).value); $(m).textContent = t; $(i).setAttribute('aria-invalid', !!t); if (t && !bad) bad = $(i); }); if (bad) bad.focus(); return !bad; };
-const NOTE = 'Bu site bir okul projesi olduğu için form henüz gerçek bir adrese iletilmiyor.';
-$('frm').onsubmit = e => { e.preventDefault(); $('ok').textContent = check([['fa', 'ea', full], ['fe', 'ee', mail], ['fm', 'em', v => v.trim().length > 4 ? '' : 'Mesajını biraz daha ayrıntılı yaz.']]) ? (set('lock', 0), `Teşekkürler ${$('fa').value.trim()}, mesajın hazır. ${NOTE}`) : ''; };
-$('ord').onsubmit = e => { e.preventDefault(); if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return $('ok2').textContent = ''; store.put('siparis', { ev: U.name || 'Bizim ev', secim: Object.fromEntries(Object.keys(PAL).map(k => [k, pickName(k)])), cihaz: U.dev, tip: $('oh').value, sehir: $('oc').value, not: $('on').value }); sound('on'); $('ok2').textContent = `Teşekkürler ${$('oa').value.trim()}, "${U.name || 'Bizim ev'}" tasarımın hazır. ${NOTE}`; };
+const note = () => L('Bu site bir okul projesi olduğu için form henüz gerçek bir adrese iletilmiyor.', 'This site is a school project, so the form is not sent to a real address yet.');
+$('frm').onsubmit = e => { e.preventDefault(); $('ok').textContent = check([['fa', 'ea', full], ['fe', 'ee', mail], ['fm', 'em', v => v.trim().length > 4 ? '' : L('Mesajını biraz daha ayrıntılı yaz.', 'Write a little more in your message.')]]) ? (set('lock', 0), L(`Teşekkürler ${$('fa').value.trim()}, mesajın hazır.`, `Thank you ${$('fa').value.trim()}, your message is ready.`) + ' ' + note()) : ''; };
+$('ord').onsubmit = e => { e.preventDefault(); if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return $('ok2').textContent = ''; store.put('siparis', { ev: U.name || 'Bizim ev', secim: Object.fromEntries(Object.keys(PAL).map(k => [k, pickName(k)])), cihaz: U.dev, tip: $('oh').value, sehir: $('oc').value, not: $('on').value }); sound('on'); $('ok2').textContent = L(`Teşekkürler ${$('oa').value.trim()}, "${U.name || 'Bizim ev'}" tasarımın hazır.`, `Thank you ${$('oa').value.trim()}, your design "${U.name || 'Our house'}" is ready.`) + ' ' + note(); };
 
 /* ---------- pages ---------- */
-const menu = v => { document.body.classList.toggle('open', v); $('full').inert = !v; $('menu').setAttribute('aria-expanded', v); $('menu').textContent = v ? 'Kapat' : 'Menü'; };
+const menu = v => { document.body.classList.toggle('open', v); $('full').inert = !v; $('menu').setAttribute('aria-expanded', v); $('menu').textContent = say(v ? 'Kapat' : 'Menü'); };
 $('menu').onclick = () => menu(!document.body.classList.contains('open')); menu(false);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('open')) menu(false); else if (Phone.on) Phone.toggle(false); else if (House.zoomed && view === 'ana') zoom(null); });
 let page = '';
+const title = () => { const n = { ana: '', tahta: 'Tahta', 'evini-kur': 'Evini kur', iletisim: 'İletişim', hakkinda: 'Bu evin arkasında', yok: '404' }[page] ?? DEV[page].n; document.title = n ? say(n) + ' | Evce' : 'Evce'; };
 const route = () => {
-  const h = location.hash.slice(1), p = DEV[h] || ['tahta', 'evini-kur', 'iletisim', 'hakkinda'].includes(h) ? h : 'ana', v = DEV[p] ? 'urun' : p; menu(false);
+  const h = location.hash.slice(1), p = DEV[h] || ['tahta', 'evini-kur', 'iletisim', 'hakkinda'].includes(h) ? h : ['ana', 'ev'].includes(h) || (!h && !document.body.dataset.lost) ? 'ana' : 'yok', v = DEV[p] ? 'urun' : p; menu(false);
   if (p === page) return; page = p; view = v; document.body.dataset.view = v;
   document.querySelectorAll('[data-in]').forEach(e => e.hidden = !e.dataset.in.split(' ').includes(v));
   document.querySelectorAll('[data-v]').forEach(a => a.dataset.v === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.title = ({ ana: 'Evce', tahta: 'Tahta | Evce', 'evini-kur': 'Evini kur | Evce', iletisim: 'İletişim | Evce', hakkinda: 'Bu evin arkasında | Evce' })[p] || DEV[p].n + ' | Evce';
-  House.mode = v === 'evini-kur' ? 'kur' : v; if (v !== 'ana' && House.eyes) $('eye').click(); if (v !== 'ana' && !HS.power) set('power', 1);
+  title();
+  House.mode = v === 'evini-kur' ? 'kur' : v; if (v !== 'ana' && House.eyes) $('eye').click(); if (v !== 'ana' && v !== 'yok' && !HS.power) set('power', 1);
   if (v === 'urun') Product.open(p); else Product.close();
-  if (['ana', 'evini-kur', 'iletisim'].includes(v)) { House.zoom(v === 'iletisim' ? DOTS.find(o => o.id === 'kilit') : null); popups(); if (v !== 'ana') { $('dial').classList.remove('on'); $('lum').classList.remove('on'); } }
+  if (v === 'yok') Lost.open(); else Lost.close();
+  if (['ana', 'yok', 'evini-kur', 'iletisim'].includes(v)) { House.zoom(v === 'iletisim' ? DOTS.find(o => o.id === 'kilit') : null); popups(); if (v !== 'ana') { $('dial').classList.remove('on'); $('lum').classList.remove('on'); } }
   dots(); if (h !== 'ev') scrollTo(0, 0); House.overlay(); if (v === 'tahta') Reader.load().catch(() => {});
 };
 /* "Haritada gör" on a product page */
@@ -124,4 +125,6 @@ const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); location
 addEventListener('hashchange', route);
 try { buildHouse($('wb')); } catch (e) { console.error(e); $('c3').outerHTML = '<p style="padding:200px 24px">3D ev bu cihazda açılamadı.</p>'; }
 $('plan2').innerHTML = $('plan').innerHTML;
-choose(DOTS[0]); choices(); route();
+document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tik'); setLang(b.dataset.l); });
+onLang.push(choices, () => { if (page) title(); $('ok').textContent = $('ok2').textContent = ''; document.querySelectorAll('.er').forEach(e => e.textContent = ''); });
+choose(DOTS[0]); choices(); route(); setLang(lang);
