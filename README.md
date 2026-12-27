@@ -12,12 +12,15 @@ Akdeniz Üniversitesi, Web Tasarımı dersi final projesi.
 - **İletişim:** iletişim formu
 - **Ürünler:** lamba, termostat, perde, TV, kilit, hoparlör ve kamera için 3D model, bağlantı ve kurulum
 - **Bu evin arkasında:** marka ve proje bilgisi
+- **404:** fişi çekilmiş ev; ziyaretçi fişi prize takınca ışıklar yanar
 
-404 sayfası ve İngilizce sürüm hazırlanıyor. Formlar henüz bir adrese iletilmiyor.
+Site Türkçe ve İngilizce çalışır, dil menüdeki TR / EN düğmesiyle değişir. Formlar henüz bir adrese iletilmiyor.
 
 ## Dosyalar
 
 - `core.js` ortak durum, ürün bilgileri ve sesler
+- `lang.js` İngilizce metinler ve dil değiştirme
+- `lost.js`, `404.html` 404 sayfası
 - `house.js` 3D ev
 - `products.js` ürün modelleri
 - `reader.js`, `hand.json` el yazısı okuma modeli
