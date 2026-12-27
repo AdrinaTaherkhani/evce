@@ -1,0 +1,21 @@
+# Evce
+
+> Evce, evdeki cihazları tek yerden yöneten bir akıllı ev sistemi konseptidir. Adrina Taherkhani tarafından Akdeniz Üniversitesi final projesi olarak hazırlandı. Gerçek bir satış sitesi değildir.
+
+## Sayfalar
+
+- [Evce](https://adrinataherkhani.github.io/evce/): Evce, evdeki lamba, termostat, perde, TV, kilit, hoparlör ve kamerayı tek yerden yöneten akıllı ev sistemidir. 3D evi gez, ışıkları kendin aç.
+- [Tahta: el yazını okuyan duvar](https://adrinataherkhani.github.io/evce/tahta.html): Türkçe ya da İngilizce yaz, Evce tahtası el yazını okusun, ışığı, perdeyi ve sıcaklığı ayarlasın.
+- [Evini kur: renkleri ve cihazları seç](https://adrinataherkhani.github.io/evce/evini-kur.html): Duvar, koltuk, zemin, yatak, mutfak ve halı rengini seç, akıllı cihazlarını ekle ve tasarımını Evce'ye gönder.
+- [İletişim](https://adrinataherkhani.github.io/evce/iletisim.html): Akıllı ev projen için Evce'ye yaz. Evine uygun cihazları birlikte belirleyelim.
+- [Hakkımızda](https://adrinataherkhani.github.io/evce/hakkinda.html): Evce, evin dili demek. Markanın adı, düşüncesi ve sitenin tasarımcısı Adrina Taherkhani hakkında bilgi.
+
+## Ürünler
+
+- [Lamba](https://adrinataherkhani.github.io/evce/lamba.html): Evce lamba her odanın ışığını ayrı yönetir. 3D modeli incele, Zigbee bağlantısını, özelliklerini ve kurulumunu gör.
+- [Termostat](https://adrinataherkhani.github.io/evce/termostat.html): Evce termostat evin sıcaklığını yarım derecelik adımlarla ayarlar. 3D modeli, bağlantısı ve kurulumu bu sayfada.
+- [Perde](https://adrinataherkhani.github.io/evce/perde.html): Evce perde gün ışığını ve sıcaklığı dengeler, gün batımında kapanır. 3D modelini ve pilli motorunu incele.
+- [TV](https://adrinataherkhani.github.io/evce/tv.html): Evce TV açıldığında ışıklar ve perde film düzenine geçer. 3D modeli, Wi-Fi bağlantısı ve kurulumu.
+- [Kilit](https://adrinataherkhani.github.io/evce/kilit.html): Evce kilit kapını telefonla, şifreyle ya da anahtarla açar. 3D modeli, özellikleri ve kurulum adımları.
+- [Hoparlör](https://adrinataherkhani.github.io/evce/hoparlor.html): Evce hoparlör müziği odaya göre ayarlar, kapı çaldığında sesi kısar. 3D modelini çalarken izle.
+- [Kamera](https://adrinataherkhani.github.io/evce/kamera.html): Evce kamera görüntüyü evde saklar, kapandığında merceği aşağı döner. 3D modelini ve bağlantısını incele.

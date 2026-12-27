@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://adrinataherkhani.github.io/evce/sitemap.xml
