@@ -55,14 +55,14 @@ const watts = s => Math.round(s.power * (9 + LAMPS.reduce((t, l) => t + s[l.id] 
 $('call').onclick = $('call2').onclick = () => Phone.toggle(true); $('tx').onclick = () => Phone.toggle(false);
 
 /* ---------- list of devices: menu and the end of every page ---------- */
-document.querySelectorAll('[data-objs]').forEach(box => { [...IDS.slice(0, 7)].forEach(id => { const a = el('a', '', `<b class="big">${DEV[id].n}</b><small></small>`); a.href = '#' + id; watch(() => a.lastChild.textContent = status[id]()); box.append(a); }); const b = el('button', '', '<b class="big">Telefon</b><small>Hepsini yönet</small>'); b.onclick = () => { menu(false); Phone.toggle(true); }; box.append(b); });
+document.querySelectorAll('[data-objs]').forEach(box => { [...IDS.slice(0, 7)].forEach(id => { const a = el('a', '', `<b class="big">${DEV[id].n}</b><small></small>`); a.href = link(id); a.dataset.id = id; watch(() => a.lastChild.textContent = status[id]()); box.append(a); }); const b = el('button', '', '<b class="big">Telefon</b><small>Hepsini yönet</small>'); b.onclick = () => { menu(false); Phone.toggle(true); }; box.append(b); });
 
 /* the plan in the menu: pointing at a device shows where it lives and how it reaches the hub */
 { const m = miniPlan(), HUB = [.75, -2], seen = {}; m.classList.add('mm'); $('mmap').append(m);
-  [...ALL].forEach(id => { const P = DOTS.filter(d => d.id === id), g = sv('g', { class: 'dv1' }, m); P.forEach(d => { const x = Math.max(-7.6, Math.min(7.6, d.p[0])), z = Math.max(-5.1, Math.min(5.3, d.p[2])); sv('path', { class: 'wa', d: `M${x} ${z}V${HUB[1]}H${HUB[0]}` }, g); sv('circle', { cx: x, cy: z, r: .17 }, g); }); seen[id] = g; g.onclick = () => { location.hash = id; if (page === id) menu(false); }; g.onpointerenter = () => point(id); });
+  [...ALL].forEach(id => { const P = DOTS.filter(d => d.id === id), g = sv('g', { class: 'dv1' }, m); P.forEach(d => { const x = Math.max(-7.6, Math.min(7.6, d.p[0])), z = Math.max(-5.1, Math.min(5.3, d.p[2])); sv('path', { class: 'wa', d: `M${x} ${z}V${HUB[1]}H${HUB[0]}` }, g); sv('circle', { cx: x, cy: z, r: .17 }, g); }); seen[id] = g; g.onclick = () => { go(id); menu(false); }; g.onpointerenter = () => point(id); });
   sv('circle', { cx: HUB[0], cy: HUB[1], r: .42, class: 'hub' }, m); sv('circle', { cx: HUB[0], cy: HUB[1], r: .16, class: 'hub2' }, m);
   const point = id => { m.classList.toggle('sel', !!id); ALL.forEach(k => seen[k].classList.toggle('on', k === id || id === 'telefon')); const t = !id ? 'Bir cihazın üzerine gel, evdeki yerini gör' : id === 'telefon' ? 'Bütün cihazları tek yerden yönetir.' : id === 'tahta' ? 'El yazını okur, evi ona göre ayarlar.' : DEV[id].t; $('mcap').textContent = say(t); point.id = id; };
-  $('full').querySelectorAll('.objs > *, .pages a[href="#tahta"]').forEach(a => { const id = a.hash ? a.hash.slice(1) : 'telefon'; a.addEventListener('pointerenter', () => point(id)); a.addEventListener('focus', () => point(id)); a.addEventListener('pointerleave', () => point(null)); });
+  $('full').querySelectorAll('.objs > *, .pages a[data-v="tahta"]').forEach(a => { const id = a.dataset.id || a.dataset.v || 'telefon'; a.addEventListener('pointerenter', () => point(id)); a.addEventListener('focus', () => point(id)); a.addEventListener('pointerleave', () => point(null)); });
   m.addEventListener('pointerleave', () => point(null)); point(null); onLang.push(() => point(point.id)); }
 
 /* ---------- the map ---------- */
@@ -73,7 +73,7 @@ const infoOf = o => infos[o.lamp || o.id] ||= (() => {
   d.append(el('h2', 'big', p ? p.n : 'Tahta'), el('p', '', p ? p.t : 'El yazını okur, evi ona göre ayarlar. Doğrudan duvardaki tahtaya yaz ya da büyük tahtayı aç.'));
   const c = el('div', 'path', `<span>${l ? l.n : p ? p.n : 'Tahta'}</span><span>${p ? p.net : 'Wi-Fi'}</span><span>Ev merkezi</span>`), t = el('button', '', 'Telefon'); t.onclick = () => Phone.toggle(true, id); c.append(t); d.append(c);
   if (p) d.append(control(id, o.lamp));
-  const a = el('a', 'btn pri', p ? 'Ürünü incele' : 'Tahtayı aç'); a.href = '#' + id; d.append(a);
+  const a = el('a', 'btn pri', p ? 'Ürünü incele' : 'Tahtayı aç'); a.href = link(id); d.append(a);
   if (l) { const z = el('button', 'btn', 'Yaklaş'); z.style.marginLeft = '8px'; z.onclick = () => zoom(o); d.append(z); }
   return d;
 })();
@@ -85,7 +85,7 @@ DOTS.forEach(o => {
   const l = LAMPS.find(l => l.id === o.lamp), n = l ? l.n + ' lambası' : nameOf(o.id);
   o.el = el('button', 'dot' + (l ? ' lamp' : '')); o.el.setAttribute('aria-label', n); o.tag = el('span', 'tag', l ? l.n : n); $('dots').append(o.el, o.tag);
   /* a lamp switches straight away, everything else is shown up close */
-  o.el.onclick = () => { if (view !== 'ana') { location.hash = o.id; return; } choose(o); if (l) set(l.id, HS[l.id] ? 0 : 70); else { sound('tap'); zoom(o); } };
+  o.el.onclick = () => { if (view !== 'ana') { go(o.id); return; } choose(o); if (l) set(l.id, HS[l.id] ? 0 : 70); else { sound('tap'); zoom(o); } };
 });
 [...new Set(DOTS.map(o => o.id))].forEach(id => { const o = DOTS.find(o => o.id === id), b = el('button', '', nameOf(id)); b.onclick = () => { choose(o); zoom(id === 'lamba' ? null : o); }; DOTS.filter(d => d.id === id).forEach(d => d.tab = b); $('tabs').append(b); });
 $('home').onclick = () => zoom(null);
@@ -141,9 +141,12 @@ const menu = v => { document.body.classList.toggle('open', v); $('full').inert =
 $('menu').onclick = () => (sound('tap'), menu(!document.body.classList.contains('open'))); menu(false);
 addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.body.classList.contains('open')) menu(false); else if (Phone.on) Phone.toggle(false); else if (House.zoomed && view === 'ana') zoom(null); });
 let page = '';
-const title = () => { const n = { ana: '', tahta: 'Tahta', 'evini-kur': 'Evini kur', iletisim: 'İletişim', hakkinda: 'Hakkımızda', yok: '404' }[page] ?? DEV[page].n; document.title = n ? say(n) + ' | Evce' : 'Evce'; };
+const FIRST = document.title;
+const title = () => { if (FILES && lang === 'tr' && page === document.body.dataset.page) { document.title = FIRST; return; } const n = { ana: '', tahta: 'Tahta', 'evini-kur': 'Evini kur', iletisim: 'İletişim', hakkinda: 'Hakkımızda', yok: '404' }[page] ?? DEV[page].n; document.title = n ? say(n) + ' | Evce' : 'Evce'; };
+/* which page does the address ask for */
+const address = () => { const h = location.hash.slice(1), f = location.pathname.split('/').pop().replace(/\.html$/, ''); return !FILES || (h && h !== 'ev') ? h : f === 'index' ? '' : f || (location.pathname === new URL('./', document.baseURI).pathname ? '' : 'yok'); };
 const route = () => {
-  const h = location.hash.slice(1), p = DEV[h] || ['tahta', 'evini-kur', 'iletisim', 'hakkinda'].includes(h) ? h : ['ana', 'ev'].includes(h) || (!h && !document.body.dataset.lost) ? 'ana' : 'yok', v = DEV[p] ? 'urun' : p; menu(false);
+  const h = address(), p = DEV[h] || ['tahta', 'evini-kur', 'iletisim', 'hakkinda'].includes(h) ? h : ['', 'ana', 'ev'].includes(h) ? 'ana' : 'yok', v = DEV[p] ? 'urun' : p; menu(false);
   if (p === page) return; page = p; view = v; document.body.dataset.view = v;
   document.querySelectorAll('[data-in]').forEach(e => e.hidden = !e.dataset.in.split(' ').includes(v));
   document.querySelectorAll('[data-v]').forEach(a => a.dataset.v === p ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -155,8 +158,10 @@ const route = () => {
   dots(); if (h !== 'ev') scrollTo(0, 0); House.overlay(); if (v === 'tahta') Reader.load().catch(() => {});
 };
 /* "Haritada gör" on a product page */
-const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); location.hash = 'ev'; setTimeout(() => { $('ev').scrollIntoView(); zoom(id === 'lamba' ? null : o); }, 60); };
-addEventListener('hashchange', route);
+const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); go('ana'); setTimeout(() => { $('ev').scrollIntoView(); zoom(id === 'lamba' ? null : o); }, 60); };
+addEventListener('hashchange', route); addEventListener('popstate', route);
+/* page links change the page without loading everything again, so the 3D house stays ready */
+if (FILES) addEventListener('click', e => { const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.getAttribute('href')[0] === '#') return; e.preventDefault(); if (a.href !== location.href) history.pushState(null, '', a.href); route(); menu(false); });
 try { buildHouse($('wb')); } catch (e) { console.error(e); $('c3').outerHTML = '<p style="padding:200px 24px">3D ev bu cihazda açılamadı.</p>'; }
 $('plan2').innerHTML = $('plan').innerHTML;
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tap'); setLang(b.dataset.l); });

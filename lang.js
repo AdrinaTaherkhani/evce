@@ -60,6 +60,6 @@ const say = tr => lang === 'en' ? EN[tr] ?? tr : tr;
 const onLang = [];
 const setLang = l => {
   lang = l; store.put('dil', l); document.documentElement.lang = l; translate(document.body);
-  document.querySelector('meta[name=description]').content = L('Evce, evdeki lamba, termostat, perde, TV, kilit, hoparlör ve kamerayı tek yerden yöneten akıllı ev sistemidir.', 'Evce is a smart home system that controls the lamps, thermostat, blinds, TV, lock, speaker and camera from one place.');
+  if (!FILES || l === 'en') document.querySelector('meta[name=description]').content = L('Evce, evdeki lamba, termostat, perde, TV, kilit, hoparlör ve kamerayı tek yerden yöneten akıllı ev sistemidir.', 'Evce is a smart home system that controls the lamps, thermostat, blinds, TV, lock, speaker and camera from one place.');
   document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); watchers.forEach(f => f(HS, 'lang')); onLang.forEach(f => f());
 };

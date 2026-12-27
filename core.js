@@ -10,6 +10,11 @@ const store = {
 let lang = store.get('dil') === 'en' ? 'en' : 'tr';
 const L = (tr, en) => lang === 'en' ? en : tr;
 
+/* addresses: on the real site every page has its own file (tahta.html), in the preview pages use #tahta */
+const FILES = !!document.body.dataset.page;
+const link = id => !FILES ? '#' + id : id === 'ana' ? './' : id + '.html';
+const go = id => { if (!FILES) { location.hash = id; return; } history.pushState(null, '', link(id)); route(); };
+
 /* the house */
 const LAMPS = [
   { id: 'salon', n: 'Salon', en: 'living room', p: [-2.5, 2.14, -.75] },
