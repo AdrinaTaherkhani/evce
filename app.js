@@ -132,9 +132,25 @@ $('hn').value = U.name; $('hn').oninput = () => { U.name = $('hn').value.trim();
 /* ---------- forms ---------- */
 const full = v => v.trim() ? '' : L('Bu alan boş kalmış.', 'This field is empty.'), mail = v => /^\S+@\S+\.\S+$/.test(v) ? '' : L('E-posta adresini kontrol et. Örnek: ad@site.com', 'Check your email address. Example: name@site.com');
 const check = L => { let bad; L.forEach(([i, m, f]) => { const t = f($(i).value); $(m).textContent = t; $(i).setAttribute('aria-invalid', !!t); if (t && !bad) bad = $(i); }); if (bad) bad.focus(); return !bad; };
-const note = () => L('Bu site bir okul projesi olduğu için form henüz gerçek bir adrese iletilmiyor.', 'This site is a school project, so the form is not sent to a real address yet.');
-$('frm').onsubmit = e => { e.preventDefault(); $('ok').textContent = check([['fa', 'ea', full], ['fe', 'ee', mail], ['fm', 'em', v => v.trim().length > 4 ? '' : L('Mesajını biraz daha ayrıntılı yaz.', 'Write a little more in your message.')]]) ? (set('lock', 0), L(`Teşekkürler ${$('fa').value.trim()}, mesajın hazır.`, `Thank you ${$('fa').value.trim()}, your message is ready.`) + ' ' + note()) : ''; };
-$('ord').onsubmit = e => { e.preventDefault(); if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return $('ok2').textContent = ''; store.put('siparis', { ev: U.name || 'Bizim ev', secim: Object.fromEntries(Object.keys(PAL).map(k => [k, pickName(k)])), cihaz: U.dev, tip: $('oh').value, sehir: $('oc').value, not: $('on').value }); sound('scene'); $('ok2').textContent = L(`Teşekkürler ${$('oa').value.trim()}, "${U.name || 'Bizim ev'}" tasarımın hazır.`, `Thank you ${$('oa').value.trim()}, your design "${U.name || 'Our house'}" is ready.`) + ' ' + note(); };
+/* messages go to our inbox through formsubmit.co. The address is stored encoded, so simple spam robots do not find it. */
+const INBOX = 'YWRyaW5hdGFoZXJraGFuaTIwMDhAZ21haWwuY29t';
+const post = async (form, out, subject, data, thanks) => {
+  const b = form.querySelector('.snd-b'); if (b.disabled) return; b.disabled = true; out.textContent = L('Gönderiliyor', 'Sending');
+  try {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+    const r = await fetch('https://formsubmit.co/ajax/' + atob(INBOX), { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ _subject: subject, _template: 'table', ...data }) }), j = await r.json(); clearTimeout(t);
+    if (!r.ok || String(j.success) !== 'true') throw new Error(j.message); out.textContent = thanks; form.reset(); return true;
+  } catch (e) {
+    /* no connection to the service: offer the visitor's own mail app, already filled in */
+    const a = el('a', '', L('E-posta uygulamanla gönder', 'Send it with your mail app')); a.href = 'mailto:' + atob(INBOX) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(Object.entries(data).map(([k, v]) => k + ': ' + v).join('\n'));
+    out.replaceChildren(L('Mesaj şu anda gönderilemedi, yazdıkların duruyor. ', 'The message could not be sent right now. Your text is still here. '), a);
+  } finally { b.disabled = false; }
+};
+$('frm').onsubmit = async e => { e.preventDefault(); $('ok').textContent = ''; if (!check([['fa', 'ea', full], ['fe', 'ee', mail], ['fm', 'em', v => v.trim().length > 4 ? '' : L('Mesajını biraz daha ayrıntılı yaz.', 'Write a little more in your message.')]])) return;
+  const n = $('fa').value.trim(); if (await post($('frm'), $('ok'), 'Evce: yeni mesaj', { ad: n, email: $('fe').value.trim(), mesaj: $('fm').value.trim() }, L(`Teşekkürler ${n}, mesajın bize ulaştı.`, `Thank you ${n}, we got your message.`))) set('lock', 0); };
+$('ord').onsubmit = async e => { e.preventDefault(); $('ok2').textContent = ''; if (!check([['oa', 'xa', full], ['oe', 'xe', mail], ['oc', 'xc', full]])) return;
+  const n = $('oa').value.trim(), home = U.name || 'Bizim ev', d = { ad: n, email: $('oe').value.trim(), sehir: $('oc').value.trim(), ev_tipi: $('oh').value, evin_adi: home }; for (const k in PAL) d[PAL[k][0]] = NAMES[PAL[k][1][U[k]]]; d.Cihazlar = U.dev.map(nameOf).join(', ') || 'Seçilmedi'; d.not = $('on').value.trim() || '-';
+  if (await post($('ord'), $('ok2'), 'Evce: yeni ev tasarımı', d, L(`Teşekkürler ${n}, tasarımın bize ulaştı.`, `Thank you ${n}, we got your design.`))) sound('scene'); };
 
 /* ---------- pages ---------- */
 const menu = v => { document.body.classList.toggle('open', v); $('full').inert = !v; $('menu').setAttribute('aria-expanded', v); $('menu').textContent = say(v ? 'Kapat' : 'Menü'); };

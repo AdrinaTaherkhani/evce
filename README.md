@@ -14,7 +14,7 @@ Akdeniz Üniversitesi, Web Tasarımı dersi final projesi.
 - **Hakkımızda:** marka ve proje bilgisi
 - **404:** fişi çekilmiş ev; ziyaretçi fişi prize takınca ışıklar yanar
 
-Site Türkçe ve İngilizce çalışır, dil menüdeki TR / EN düğmesiyle değişir. Formlar henüz bir adrese iletilmiyor.
+Site Türkçe ve İngilizce çalışır, dil menüdeki TR / EN düğmesiyle değişir. Formlar formsubmit.co üzerinden e-posta ile iletilir.
 
 ## Dosyalar
 
