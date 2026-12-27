@@ -27,11 +27,11 @@ const set = (k, v, quiet) => {
   if (HS[k] === v) return;
   const old = HS[k]; HS[k] = v;
   if (!quiet) {
-    if (k === 'lock') sound(v ? 'kilit' : 'ac');
-    else if (k === 'blind') sound('perde');
-    else if (typeof old === 'number' && (!old !== !v) && k !== 'vol' && k !== 'power') sound(v ? 'on' : 'off');
+    if (['lock', 'blind', 'temp', 'cam', 'tv'].includes(k)) sound(k, v);
+    else if (LAMPS.some(l => l.id === k) && !old !== !v) sound('lamp', v);
+    else if (k === 'night') sound('tap');
   }
-  if (k === 'music' || k === 'vol') melody();
+  if (k === 'music' || (k === 'vol' && !HS.music)) melody();
   store.put('durum', HS);
   watchers.forEach(f => f(HS, k));
 };
@@ -75,24 +75,12 @@ const DEV = {
 };
 const NETS = { Zigbee: 'Düşük güçle çalışan ev ağı. Cihazlar sinyali birbirine aktarır.', Thread: 'Küçük cihazlar için hızlı ve güvenli ev ağı.', 'Wi-Fi': 'Görüntü ve ses gibi büyük veriler için kullanılır.' };
 
-/* sounds, made in the browser */
-let ac;
-const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} return ac; };
-const tone = (f, t, d, g, type = 'sine', f2) => { const o = ac.createOscillator(), a = ac.createGain(), t0 = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); a.gain.setValueAtTime(.0001, t0); a.gain.exponentialRampToValueAtTime(g, t0 + .004); a.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(a).connect(ac.destination); o.start(t0); o.stop(t0 + d + .02); };
-const noise = (t, d, g, f, q = 1) => { const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / c.length); const s = ac.createBufferSource(), k = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = b; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = q; a.gain.value = g; s.connect(k).connect(a).connect(ac.destination); s.start(ac.currentTime + t); };
-const sound = n => {
-  if (!audio()) return;
-  if (n === 'on') { noise(0, .02, .5, 3200, 2); tone(1320, .015, .5, .07); tone(1980, .02, .38, .035); }
-  if (n === 'off') { noise(0, .02, .5, 2200, 2); tone(880, .015, .32, .06, 'sine', 620); }
-  if (n === 'kilit') { noise(0, .05, .6, 900, 1.5); tone(170, .01, .1, .3, 'triangle', 90); noise(.17, .04, .9, 2400, 3); tone(120, .17, .16, .4, 'triangle', 60); tone(2600, .18, .22, .03); }
-  if (n === 'ac') { noise(0, .04, .7, 2600, 3); tone(2200, .01, .16, .03); noise(.13, .06, .6, 700, 1.4); tone(140, .13, .14, .3, 'triangle', 200); }
-  if (n === 'perde') for (let i = 0; i < 6; i++) noise(i * .045, .035, .16, 1500 + i * 120, 2);
-  if (n === 'tik') noise(0, .012, .35, 4200, 3);
-};
+/* sounds: which event plays what. The sounds themselves are in sounds.js */
+let ac, snd;
+const audio = () => { try { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); snd = makeSounds(ac); } if (ac.state === 'suspended') ac.resume(); } catch (e) {} return snd; };
+const lastPlay = {}, sound = (n, v = 1) => { const t = performance.now(), gap = { blind: 420, temp: 45 }[n] || 0; if (gap && t - (lastPlay[n] || -1e4) < gap) return; lastPlay[n] = t; try { audio()?.play(n, v); } catch (e) {} };
 let mt, mi = 0;
 const melody = () => {
   clearInterval(mt); if (!HS.music || !HS.power || !audio()) return;
-  const nt = [261.6, 329.6, 392, 493.9, 440, 392, 329.6, 293.7];
-  const play = () => { const f = nt[mi++ % 8], g = HS.vol / 100 * .13 + .0002; tone(f, 0, 1.3, g, 'triangle'); tone(f / 2, 0, 1.3, g * .7, 'triangle'); };
-  play(); mt = setInterval(play, 460);
+  const t = snd.tune(), step = () => t.step(mi++, HS.vol / 100); step(); mt = setInterval(step, t.ms);
 };
