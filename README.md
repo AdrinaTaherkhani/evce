@@ -18,6 +18,8 @@ Site Türkçe ve İngilizce çalışır, dil menüdeki TR / EN düğmesiyle değ
 
 ## Dosyalar
 
+- Her sayfanın kendi `.html` dosyası, başlığı ve açıklaması var
+- `sitemap.xml`, `robots.txt`, `llms.txt`, `og.jpg` arama motorları, yapay zeka araçları ve paylaşım için
 - `core.js` ortak durum ve ürün bilgileri
 - `sounds.js` her ürünün sesleri
 - `lang.js` İngilizce metinler ve dil değiştirme
