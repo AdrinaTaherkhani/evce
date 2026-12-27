@@ -6,6 +6,10 @@ const store = {
   put(k, v) { try { localStorage.setItem('evce-' + k, JSON.stringify(v)); } catch (e) {} }
 };
 
+/* language: L picks the right one of two sentences */
+let lang = store.get('dil') === 'en' ? 'en' : 'tr';
+const L = (tr, en) => lang === 'en' ? en : tr;
+
 /* the house */
 const LAMPS = [
   { id: 'salon', n: 'Salon', en: 'living room', p: [-2.5, 2.14, -.75] },
@@ -32,15 +36,16 @@ const set = (k, v, quiet) => {
   watchers.forEach(f => f(HS, k));
 };
 const lampsOn = () => LAMPS.filter(l => HS[l.id] > 0).length;
-const deg = t => String(t).replace('.', ',') + '°';
+const deg = t => L(String(t).replace('.', ','), String(t)) + '°';
+const pct = v => L('%' + v, v + '%');
 const status = {
-  lamba: () => lampsOn() ? `${lampsOn()} lamba açık` : 'Hepsi kapalı',
+  lamba: () => lampsOn() ? L(`${lampsOn()} lamba açık`, `${lampsOn()} ${lampsOn() > 1 ? 'lamps' : 'lamp'} on`) : L('Hepsi kapalı', 'All off'),
   termostat: () => deg(HS.temp) + 'C',
-  perde: () => HS.blind === 0 ? 'Açık' : HS.blind === 100 ? 'Kapalı' : `%${HS.blind} kapalı`,
-  tv: () => HS.tv ? 'Açık' : 'Kapalı',
-  kilit: () => HS.lock ? 'Kilitli' : 'Kilit açık',
-  hoparlor: () => HS.music ? `Çalıyor, ses %${HS.vol}` : 'Kapalı',
-  kamera: () => HS.cam ? 'Kayıtta' : 'Kapalı',
+  perde: () => HS.blind === 0 ? L('Açık', 'Open') : HS.blind === 100 ? L('Kapalı', 'Closed') : L(`%${HS.blind} kapalı`, `${HS.blind}% closed`),
+  tv: () => HS.tv ? L('Açık', 'On') : L('Kapalı', 'Off'),
+  kilit: () => HS.lock ? L('Kilitli', 'Locked') : L('Kilit açık', 'Unlocked'),
+  hoparlor: () => HS.music ? L(`Çalıyor, ses %${HS.vol}`, `Playing, volume ${HS.vol}%`) : L('Kapalı', 'Off'),
+  kamera: () => HS.cam ? L('Kayıtta', 'Recording') : L('Kapalı', 'Off'),
   tahta: () => 'Hazır'
 };
 
@@ -68,7 +73,7 @@ const DEV = {
     pts: [['Mercek', 'Geniş açıyla bütün odayı görür.', [0, .1, .78]], ['Eklem', 'Kapalıyken kamerayı aşağı çevirir.', [0, -.3, -.2]], ['Durum ışığı', 'Kayıt sırasında yanar.', [.24, .3, .6]]],
     spec: [['Bağlantı', 'Wi-Fi 6'], ['Güç', 'PoE ya da adaptör'], ['Kayıt', 'Ev merkezinde, 7 gün'], ['İnternetsiz', 'Kayda devam eder']] }
 };
-const NETS = { Zigbee: 'Düşük güçle çalışan ev ağı. Cihazlar sinyali birbirine aktarır.', Thread: 'Pilli cihazlar için hızlı ve güvenli ev ağı.', 'Wi-Fi': 'Görüntü ve ses gibi büyük veriler için kullanılır.' };
+const NETS = { Zigbee: 'Düşük güçle çalışan ev ağı. Cihazlar sinyali birbirine aktarır.', Thread: 'Küçük cihazlar için hızlı ve güvenli ev ağı.', 'Wi-Fi': 'Görüntü ve ses gibi büyük veriler için kullanılır.' };
 
 /* sounds, made in the browser */
 let ac;
