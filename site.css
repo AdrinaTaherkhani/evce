@@ -105,6 +105,7 @@ input:not([type=range],[type=checkbox]),textarea,select{display:block;width:100%
 .send{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,64px);margin-top:72px;border-top:1px solid var(--line);padding-top:40px}.send h2{font-size:clamp(44px,5.4vw,76px);margin-bottom:14px}.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}.f2 .all{grid-column:1/-1}
 dl{display:grid;grid-template-columns:auto 1fr;gap:0;margin:24px 0 0}dt,dd{margin:0;padding:10px 0;border-top:1px solid var(--line)}dt{color:#DDDFE1;padding-right:24px}dd{text-align:right;font-weight:600}
 .ok{min-height:26px;margin-top:12px}.pv{font-size:14px;max-width:460px;margin-top:16px}.snd-b:disabled{opacity:.6}
+button:disabled,.btn:disabled{opacity:.6;cursor:not-allowed}
 body[data-view=iletisim] .hero{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:44px;padding-top:0}body[data-view=iletisim] :is(#home,.dot,#wires,.tag){display:none!important}#frm{grid-column:1;grid-row:1}
 
 /* board */
@@ -154,3 +155,5 @@ nav{gap:7px}nav>button{padding:0 14px}nav .logo{font-size:46px}.lang button{padd
 .ab .plan{height:70vw;width:100%;top:0;opacity:.35}
 }
 @media(max-width:560px){.f2{grid-template-columns:1fr}}
+/* fingers need at least 44px */
+@media(max-width:960px){.path button{min-height:44px}footer{align-items:center}footer a,.pn a,nav .logo{display:inline-flex;align-items:center;min-width:44px;min-height:44px}footer a{justify-content:center}}
