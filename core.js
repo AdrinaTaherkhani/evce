@@ -6,6 +6,10 @@ const store = {
   put(k, v) { try { localStorage.setItem('evce-' + k, JSON.stringify(v)); } catch (e) {} }
 };
 
+/* three.js is big, so it is only fetched when a 3D scene is about to be shown */
+const CDN = 'https://cdn.jsdelivr.net/npm/three@0.147.0/'; let lib;
+const load3D = () => lib = lib || ['build/three.min.js', 'examples/js/environments/RoomEnvironment.js', 'examples/js/geometries/RoundedBoxGeometry.js'].reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement('script'); s.src = CDN + f; s.onload = ok; s.onerror = no; document.head.append(s); })), Promise.resolve());
+
 /* language: L picks the right one of two sentences */
 let lang = store.get('dil') === 'en' ? 'en' : 'tr';
 const L = (tr, en) => lang === 'en' ? en : tr;

@@ -13,10 +13,10 @@ const ICON = {
 };
 const Product = (() => {
   let R, S, C, G, live, id = null, yaw = .5, pit = .16, vy = 0, raf = 0, pts = [], keyL, st = {}, t0 = 0;
-  const box = $('urun'), T = window.THREE;
+  const box = $('urun'); let T, v;
   const pageOf = p => {
     const d = DEV[p], i = IDS.indexOf(p), a = IDS[(i + 6) % 7], b = IDS[(i + 1) % 7]; box.replaceChildren();
-    const top = el('div', 'pd'), side = el('div'), V = el('div', 'view3'), cv = R ? R.domElement : el('p', '', '3D model bu cihazda açılamadı.');
+    const top = el('div', 'pd'), side = el('div'), V = el('div', 'view3'), cv = R ? R.domElement : el('p', 'wait', T ? '3D model bu cihazda açılamadı.' : '3D model yükleniyor');
     side.append(el('h1', 'big', d.n), el('p', 'lead', d.d)); const c = control(p, p === 'lamba' ? 'salon' : null); c.style.maxWidth = '400px'; side.append(c);
     const g = el('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-top:24px'; const m = el('button', 'pri', 'Evde gör'), t = el('button', '', 'Telefondan yönet'); m.onclick = () => onMap(p); t.onclick = () => Phone.toggle(true, p); g.append(m, t); side.append(g);
     const lab = () => cv.setAttribute('aria-label', say(d.n) + L(' modeli. Döndürmek için sürükle.', ' model. Drag to turn it.')); cv.setAttribute('role', 'img'); onLang.label = lab; lab(); V.append(cv); top.append(side, V); box.append(top);
@@ -92,7 +92,6 @@ const Product = (() => {
       return { mid: 0, dist: 5.8, yaw: .75, go: () => ({ c: HS.cam }), up: s => { h.rotation.x = (1 - s.c) * .75; led.material.emissiveIntensity = s.c * 3; } };
     }
   };
-  const v = T && new T.Vector3();
   const draw = () => {
     const p = R.domElement.parentElement; if (!p || !p.clientWidth) return; const w = p.clientWidth, h = p.clientHeight, r = Math.min(devicePixelRatio || 1, 2); if (R.domElement.width !== Math.round(w * r) || R.domElement.height !== Math.round(h * r)) { R.setPixelRatio(r); R.setSize(w, h, false); C.aspect = w / h; C.updateProjectionMatrix(); }
     const t = (performance.now() - t0) / 1000, g = live.go(); for (const k in g) st[k] = st[k] === undefined || RM ? g[k] : st[k] + (g[k] - st[k]) * .13; live.up(st, RM ? 0 : t);
@@ -103,7 +102,7 @@ const Product = (() => {
   const loop = () => { if (id === null) return; draw(); raf = requestAnimationFrame(loop); };
   onLang.push(() => onLang.label && onLang.label());
   return {
-    open(p) { cancelAnimationFrame(raf); id = p; if (T && !R) try { init(); } catch (e) { console.error(e); R = null; } if (R) { if (G) { S.remove(G); G.traverse(o => o.geometry && o.geometry.dispose()); } G = new T.Group(); S.add(G); st = {}; live = BUILD[p](); const f = S.getObjectByName('floor'); f.visible = live.floor !== undefined; f.position.y = live.floor || 0; yaw = live.yaw || .5; pit = .16; goal = null; t0 = performance.now(); } pageOf(p); translate(box); if (R) window.__still ? draw() : loop(); },
+    open(p) { cancelAnimationFrame(raf); id = p; if (!T) { if (window.THREE) { T = window.THREE; T.ColorManagement.legacyMode = false; v = new T.Vector3(); } else load3D().then(() => id && Product.open(id)).catch(() => {}); } if (T && !R) try { init(); } catch (e) { console.error(e); R = null; } if (R) { if (G) { S.remove(G); G.traverse(o => o.geometry && o.geometry.dispose()); } G = new T.Group(); S.add(G); st = {}; live = BUILD[p](); const f = S.getObjectByName('floor'); f.visible = live.floor !== undefined; f.position.y = live.floor || 0; yaw = live.yaw || .5; pit = .16; goal = null; t0 = performance.now(); } pageOf(p); translate(box); if (R) window.__still ? draw() : loop(); },
     close() { id = null; cancelAnimationFrame(raf); }, draw: (a, b) => { if (a !== undefined) { yaw = a; pit = b; } for (let i = 0; i < 30; i++) draw(); }
   };
 })();

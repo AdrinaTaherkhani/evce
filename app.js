@@ -26,7 +26,7 @@ const NS = 'http://www.w3.org/2000/svg', sv = (tag, at, p) => { const e = docume
 let gid = 0;
 const miniPlan = tapRoom => {
   const s = sv('svg', { class: 'mini', viewBox: '-8.2 -5.7 16.4 11.4' }, el('div')), g = 'gl' + gid++; s.innerHTML = `<defs><radialGradient id="${g}"><stop stop-color="#FFB35E" stop-opacity=".95"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></radialGradient></defs>`;
-  LAMPS.forEach(l => { const [x, y, w, h] = ROOMS[l.id], c = 'c' + gid++; const cp = sv('clipPath', { id: c }, s); sv('rect', { x, y, width: w, height: h }, cp); const r = sv('g', { 'clip-path': `url(#${c})`, class: 'room' }, s), b = sv('circle', { cx: Math.max(x + 1, Math.min(x + w - 1, l.p[0])), cy: Math.max(y + 1, Math.min(y + h - 1, l.p[2])), r: 4.6, fill: `url(#${g})` }, r); watch(h => b.style.opacity = h[l.id] / 100);
+  LAMPS.forEach(l => { const [x, y, w, h] = ROOMS[l.id], c = 'clip' + gid++; const cp = sv('clipPath', { id: c }, s); sv('rect', { x, y, width: w, height: h }, cp); const r = sv('g', { 'clip-path': `url(#${c})`, class: 'room' }, s), b = sv('circle', { cx: Math.max(x + 1, Math.min(x + w - 1, l.p[0])), cy: Math.max(y + 1, Math.min(y + h - 1, l.p[2])), r: 4.6, fill: `url(#${g})` }, r); watch(h => b.style.opacity = h[l.id] / 100);
     if (tapRoom) { const t = sv('rect', { x, y, width: w, height: h, class: 'hit', role: 'switch', tabindex: 0, 'aria-label': l.n + ' lambası' }, s); const f = () => set(l.id, HS[l.id] ? 0 : 70); t.onclick = f; t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }; watch(h => t.setAttribute('aria-checked', !!h[l.id])); } });
   const p = sv('g', { class: 'pl' }, s); p.innerHTML = $('plan').innerHTML; return s;
 };
@@ -81,9 +81,11 @@ let ft; const showInfo = o => { info.classList.add('out'); clearTimeout(ft); ft 
 const popups = () => { const z = House.zoomed && HS.power && !Phone.on; [['dial', 'termostat'], ['lum', 'lamba']].forEach(([i, id]) => { const v = z && sel.id === id; $(i).classList.toggle('on', v); $(i).tabIndex = v ? 0 : -1; }); lumi(); House.place(); };
 const zoom = o => { if (o && innerWidth < 961) $('stage').scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); House.zoom(o); popups(); };
 const choose = o => { sel = House.sel = o; showInfo(o); DOTS.forEach(d => { if (d.tab) d.tab.setAttribute('aria-pressed', d.id === o.id); }); House.sync(); };
+/* where each point is on the still picture, until the 3D house takes over */
+const SPOT = [[78.7,4.7],[36.5,36.2],[45.1,8.4],[9,57.2],[88.7,7.6],[75.9,71.3],[38.6,6.3],[51,4.7],[24.5,12.6],[60.8,89.4],[14.8,8.6],[9.6,4.9]];
 DOTS.forEach(o => {
   const l = LAMPS.find(l => l.id === o.lamp), n = l ? l.n + ' lambası' : nameOf(o.id);
-  o.el = el('button', 'dot' + (l ? ' lamp' : '')); o.el.setAttribute('aria-label', n); o.tag = el('span', 'tag', l ? l.n : n); $('dots').append(o.el, o.tag);
+  o.el = el('button', 'dot' + (l ? ' lamp' : '')); o.el.setAttribute('aria-label', n); o.tag = el('span', 'tag', l ? l.n : n); $('dots').append(o.el, o.tag); const at = SPOT[DOTS.indexOf(o)]; [o.el, o.tag].forEach(e => { e.style.left = at[0] + '%'; e.style.top = at[1] + '%'; });
   /* a lamp switches straight away, everything else is shown up close */
   o.el.onclick = () => { if (view !== 'ana') { go(o.id); return; } choose(o); if (l) set(l.id, HS[l.id] ? 0 : 70); else { sound('tap'); zoom(o); } };
 });
@@ -171,6 +173,7 @@ const route = () => {
   if (v === 'urun') Product.open(p); else Product.close();
   if (v === 'yok') Lost.open(); else Lost.close();
   if (['ana', 'yok', 'evini-kur', 'iletisim'].includes(v)) { House.zoom(v === 'iletisim' ? DOTS.find(o => o.id === 'kilit') : null); popups(); if (v !== 'ana') { $('dial').classList.remove('on'); $('lum').classList.remove('on'); } }
+  if (['evini-kur', 'iletisim', 'yok'].includes(v)) House.start();
   dots(); if (h !== 'ev') scrollTo(0, 0); House.overlay(); if (v === 'tahta') Reader.load().catch(() => {});
 };
 /* "Haritada gör" on a product page */
@@ -178,7 +181,11 @@ const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); go('ana'
 addEventListener('hashchange', route); addEventListener('popstate', route);
 /* page links change the page without loading everything again, so the 3D house stays ready */
 if (FILES) addEventListener('click', e => { const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.getAttribute('href')[0] === '#') return; e.preventDefault(); if (a.href !== location.href) history.pushState(null, '', a.href); route(); menu(false); });
-try { buildHouse($('wb')); } catch (e) { console.error(e); $('c3').outerHTML = '<p style="padding:200px 24px">3D ev bu cihazda açılamadı.</p>'; }
+/* the house starts when it is needed: at the first move or touch on the home page, at once on the other pages that show it */
+let begun;
+House.start = () => begun = begun || load3D().then(() => { buildHouse($('wb')); House.zoom(House.want || null); popups(); dots(); }).catch(e => { console.error(e); if (!House.ready) { $('stage').classList.add('ready'); $('c3').insertAdjacentHTML('afterend', '<p style="position:absolute;inset:40% 24px auto">' + say('3D ev bu cihazda açılamadı.') + '</p>'); } });
+House.zoom = o => { House.want = o; House.zoomed = false; };
+['pointerdown', 'pointermove', 'touchstart', 'wheel', 'scroll', 'keydown'].forEach(k => addEventListener(k, () => { if (view !== 'urun' && view !== 'tahta' && view !== 'hakkinda') House.start(); }, { passive: true }));
 $('plan2').innerHTML = $('plan').innerHTML;
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tap'); setLang(b.dataset.l); });
 onLang.push(choices, () => { if (page) title(); $('ok').textContent = $('ok2').textContent = ''; document.querySelectorAll('.er').forEach(e => e.textContent = ''); });

@@ -144,7 +144,10 @@ const aim=()=>{const D=cv[3]*Math.max(1,1.6/cam.aspect),e=cv[4],a=cv[5]+az;tg.se
 House.zoom=o=>{House.zoomed=!!o;cg=o?VIEW[o.lamp||o.id]:V0;azT=0;$('stage').classList.toggle('zoom',!!o);$('stage').classList.toggle('draw',!!o&&o.id==='tahta');House.sync()};
 /* draw straight onto the wall board */
 const ray=new T.Raycaster(),ndc=new T.Vector2(),hit=e=>{const b=$('c3').getBoundingClientRect();ndc.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);ray.setFromCamera(ndc,cam);const h=ray.intersectObject(wbm)[0];return h&&[h.uv.x*1000,(1-h.uv.y)*615]};
-const size=()=>{const w=$('stage').clientWidth;if(!w||w===W)return;W=w;H=Math.round(w*.645);const pr=Math.min(devicePixelRatio||1,w<700?1.5:2);R.setPixelRatio(pr);R.setSize(W,H,false);$('c3').style.height=H+'px';$('wires').setAttribute('viewBox',`0 0 ${W} ${H}`);[A,B,F,G,I,J,K].forEach(t=>t&&t.dispose());const x=W*pr|0,y=H*pr|0;A=rt(x,y,0);B=rt(x,y,0);F=rt(x,y,4);G=rt(x,y,0);I=rt(x,y,0);K=rt(x,y,4);J=rt(x,y,0);edge.uniforms.p.value.set(1.2/x,1.2/y);cam.aspect=W/H;cam.updateProjectionMatrix();aim();House.overlay();n=0};
+/* on slower devices the picture gets a little softer instead of slower */
+let crisp=1,slow=0,frames=0,last=0,seen=true;new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting}).observe($('stage'));
+const pace=t=>{const d=t-last;last=t;if(d>200||n>=N||n<2)return;slow+=d;if(++frames===40){if(slow/40>24&&crisp>.55){crisp*=.8;W=0;size()}slow=frames=0}};
+const size=()=>{const w=$('stage').clientWidth;if(!w||w===W)return;W=w;H=Math.round(w*.645);const pr=Math.min(devicePixelRatio||1,w<700?1.5:2)*crisp;R.setPixelRatio(pr);R.setSize(W,H,false);$('c3').style.height=H+'px';$('wires').setAttribute('viewBox',`0 0 ${W} ${H}`);[A,B,F,G,I,J,K].forEach(t=>t&&t.dispose());const x=W*pr|0,y=H*pr|0;A=rt(x,y,0);B=rt(x,y,0);F=rt(x,y,4);G=rt(x,y,0);I=rt(x,y,0);K=rt(x,y,4);J=rt(x,y,0);edge.uniforms.p.value.set(1.2/x,1.2/y);cam.aspect=W/H;cam.updateProjectionMatrix();aim();House.overlay();n=0};
 const pass=(m,a,b,k,to)=>{quad.material=m;m.uniforms.a.value=a;if(b){m.uniforms.b.value=b;m.uniforms.k.value=k}R.setRenderTarget(to);R.render(qs,qc)};
 const normals=()=>{const q=R.shadowMap.autoUpdate;S.overrideMaterial=nd;R.shadowMap.autoUpdate=false;R.setRenderTarget(K);R.clear();R.render(S,cam);S.overrideMaterial=null;R.shadowMap.autoUpdate=q};
 const step=()=>{if(n>=N)return;const E=House.eyes,a=dirs[n*2],b=dirs[n*2+1],j=n?.9:0,k=1/(n+1);d1.position.set(a[0]*18,a[1]*18,a[2]*18);d2.position.set(b[0]*18,b[1]*18,b[2]*18);sun.position.set(8+(rnd()-.5)*j,15,5.5+(rnd()-.5)*j);
@@ -160,10 +163,10 @@ House.photo=c=>{const k=c.getContext('2d'),e=R.domElement;out.uniforms.raw.value
 const tick=()=>{if(!$('stage').offsetParent)return;let mv=false;for(const k in st){const d=go[k]-st[k];if(Math.abs(d)>.004){st[k]+=RM?d:d*.14;mv=true}else st[k]=go[k]}
 if(mv||dirty){dirty=0;apply();n=0}
 let cm=false;for(let i=0;i<6;i++){const d=cg[i]-cv[i];if(Math.abs(d)>(i===3?.01:.0008)){cv[i]=RM?cg[i]:i===3?cv[3]*Math.pow(cg[3]/cv[3],.085):cv[i]+d*.085;cm=true}else cv[i]=cg[i]}if(Math.abs(azT-az)>.0006){az+=RM?azT-az:(azT-az)*.13;cm=true}if(cm){aim();House.overlay();n=0}
-step();if(House.mode==='kur'&&(n===3||n===40||n===N-1))House.photo($('pic'))};
+step();if(n===6)$('stage').classList.add('ready');if(House.mode==='kur'&&(n===3||n===40||n===N-1))House.photo($('pic'))};
 let dg=null,wp=0;$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button,[role=slider]'))return;if(House.zoomed&&House.sel.id==='tahta'){const h=hit(e);if(h){Board.down(h);wp=1;return}}dg=e.clientX});
 addEventListener('pointermove',e=>{if(wp){const h=hit(e);if(h)Board.move(h);return}if(dg===null)return;azT=Math.max(-.45,Math.min(.45,azT-(e.clientX-dg)*.0035));dg=e.clientX});['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>{dg=null;if(wp){wp=0;Board.up()}}));
 House.ready=true;apply();House.paint();size();const ro=new ResizeObserver(size);ro.observe($('stage'));watch(()=>House.sync());
 window.__t={tick,n:()=>n,run:k=>{for(let i=0;i<k;i++)tick()}};
-if(!window.__still){const loop=()=>{tick();requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+if(!window.__still){const loop=t=>{if(seen){pace(t);tick()}requestAnimationFrame(loop)};requestAnimationFrame(loop)}
 };
