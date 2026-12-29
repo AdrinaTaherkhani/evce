@@ -55,7 +55,7 @@ const swap = (node, key, read, write) => {
 };
 const translate = root => {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) { const t = n; swap(t, 'text', () => t.data, v => t.data = v); }
-  [root, ...root.querySelectorAll('[aria-label],[placeholder],[title]')].forEach(e => ['aria-label', 'placeholder', 'title'].forEach(a => e.hasAttribute && e.hasAttribute(a) && swap(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v))));
+  [root, ...root.querySelectorAll('[aria-label],[placeholder],[title],[alt]')].forEach(e => ['aria-label', 'placeholder', 'title', 'alt'].forEach(a => e.hasAttribute && e.hasAttribute(a) && swap(e, a, () => e.getAttribute(a), v => e.setAttribute(a, v))));
 };
 const say = tr => lang === 'en' ? EN[tr] ?? tr : tr;
 const onLang = [];
