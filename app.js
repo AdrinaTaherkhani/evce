@@ -177,10 +177,10 @@ const route = () => {
   dots(); if (h !== 'ev') scrollTo(0, 0); House.overlay(); if (v === 'tahta') Reader.load().catch(() => {});
 };
 /* "Haritada gör" on a product page */
-const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); go('ana'); setTimeout(() => { $('ev').scrollIntoView(); zoom(id === 'lamba' ? null : o); }, 60); };
+const onMap = id => { const o = DOTS.find(d => d.id === id); choose(o); go('ana').then(() => setTimeout(() => { $('ev').scrollIntoView(); zoom(id === 'lamba' ? null : o); }, 60)); };
 addEventListener('hashchange', route); addEventListener('popstate', route);
 /* page links change the page without loading everything again, so the 3D house stays ready */
-if (FILES) addEventListener('click', e => { const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.getAttribute('href')[0] === '#') return; e.preventDefault(); if (a.href !== location.href) history.pushState(null, '', a.href); route(); menu(false); });
+if (FILES) addEventListener('click', e => { const a = e.target.closest('a'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.origin !== location.origin || a.getAttribute('href')[0] === '#') return; e.preventDefault(); if (a.href === location.href) { menu(false); return; } history.pushState(null, '', a.href); turn(() => { route(); menu(false); }); });
 /* the house starts when it is needed: at the first move or touch on the home page, at once on the other pages that show it */
 let begun;
 House.start = () => begun = begun || load3D().then(() => { buildHouse($('wb')); House.zoom(House.want || null); popups(); dots(); }).catch(e => { console.error(e); if (!House.ready) { $('stage').classList.add('ready'); $('c3').insertAdjacentHTML('afterend', '<p style="position:absolute;inset:40% 24px auto">' + say('3D ev bu cihazda açılamadı.') + '</p>'); } });
@@ -190,3 +190,16 @@ $('plan2').innerHTML = $('plan').innerHTML;
 document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { sound('tap'); setLang(b.dataset.l); });
 onLang.push(choices, () => { if (page) title(); $('ok').textContent = $('ok2').textContent = ''; document.querySelectorAll('.er').forEach(e => e.textContent = ''); });
 choose(DOTS[0]); choices(); route(); setLang(lang);
+
+/* ---------- movement: the plan is drawn line by line, then the pointer works like a lamp on it ---------- */
+if (!RM) {
+  const p = $('plan'), top = p.parentNode;
+  if (matchMedia('(hover: hover)').matches) {
+    const lit = p.cloneNode(true); lit.removeAttribute('id'); lit.classList.add('lit'); p.after(lit);
+    let x = 0, y = 0, tx = 0, ty = 0, run = 0;
+    const step = () => { x += (tx - x) * .16; y += (ty - y) * .16; lit.style.setProperty('--x', x + 'px'); lit.style.setProperty('--y', y + 'px'); run = Math.hypot(tx - x, ty - y) > .5 ? requestAnimationFrame(step) : 0; };
+    top.addEventListener('pointermove', e => { const r = lit.getBoundingClientRect(); tx = e.clientX - r.left; ty = e.clientY - r.top; if (!lit.classList.contains('on')) { x = tx; y = ty; lit.classList.add('on'); } run = run || requestAnimationFrame(step); });
+    top.addEventListener('pointerleave', () => lit.classList.remove('on'));
+  }
+  if (view === 'ana') { [...p.querySelectorAll('path,rect,circle,line')].forEach((e, i) => { e.setAttribute('pathLength', 1); e.style.animationDelay = Math.min(i * 28, 900) + 'ms'; }); top.classList.add('draw'); setTimeout(() => { top.classList.remove('draw'); p.querySelectorAll('[pathLength]').forEach(e => e.removeAttribute('pathLength')); }, 2600); }
+}

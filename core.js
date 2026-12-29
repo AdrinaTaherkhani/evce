@@ -17,7 +17,9 @@ const L = (tr, en) => lang === 'en' ? en : tr;
 /* addresses: on the real site every page has its own file (tahta.html), in the preview pages use #tahta */
 const FILES = !!document.body.dataset.page;
 const link = id => !FILES ? '#' + id : id === 'ana' ? './' : id + '.html';
-const go = id => { if (!FILES) { location.hash = id; return; } history.pushState(null, '', link(id)); route(); };
+/* pages change like a blind being opened, in browsers that can do it; everywhere else the page simply changes */
+const turn = f => { if (RM || !document.startViewTransition || document.hidden) { f(); return Promise.resolve(); } const t = document.startViewTransition(f); t.ready.catch(() => {}); t.finished.catch(() => {}); return t.updateCallbackDone; };
+const go = id => { if (!FILES) { location.hash = id; return Promise.resolve(); } history.pushState(null, '', link(id)); return turn(route); };
 
 /* the house */
 const LAMPS = [

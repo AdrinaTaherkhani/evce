@@ -159,3 +159,14 @@ nav{gap:7px}nav>button{padding:0 14px}nav .logo{font-size:46px}.lang button{padd
 @media(max-width:960px){.path button{min-height:44px}footer{align-items:center}footer a,.pn a,nav .logo{display:inline-flex;align-items:center;min-width:44px;min-height:44px}footer a{justify-content:center}}
 /* the rooms on the small plan are drawn in metres, so the ring has its own thin line */
 .mini .hit{outline:none}.mini .hit:focus-visible{stroke:#fff;stroke-width:.1}
+
+/* movement */
+.draw .plan>*,.draw .plan g>*{stroke-dasharray:1;stroke-dashoffset:1;animation:ciz 1.5s var(--ease) forwards}@keyframes ciz{to{stroke-dashoffset:0}}
+.draw h1{animation:yuksel 1s var(--ease)}@keyframes yuksel{from{transform:translateY(.28em)}}
+.plan.lit{opacity:0!important;color:var(--warm);transition:opacity .5s;pointer-events:none;-webkit-mask:radial-gradient(circle 230px at var(--x) var(--y),#000 10%,transparent);mask:radial-gradient(circle 230px at var(--x) var(--y),#000 10%,transparent);background:radial-gradient(circle 230px at var(--x) var(--y),rgba(255,154,60,.34),transparent)}.plan.lit *{stroke:var(--warm)!important;stroke-opacity:1!important}.plan.lit.on{opacity:1!important}.off .plan.lit{display:none}
+@property --slat{syntax:'<length>';inherits:true;initial-value:0px}
+::view-transition-old(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:jaluzi .7s cubic-bezier(.4,.1,.2,1) both;mix-blend-mode:normal;-webkit-mask:repeating-linear-gradient(#000 0 var(--slat),transparent var(--slat) 12.5vh);mask:repeating-linear-gradient(#000 0 var(--slat),transparent var(--slat) 12.5vh)}@keyframes jaluzi{from{--slat:0px}to{--slat:12.6vh}}
+@media(hover:hover){.objs b{transition:font-stretch .45s var(--ease),transform .35s var(--ease)}.objs a:hover b,.objs button:hover b{font-stretch:100%;transform:none}}
+@supports(animation-timeline:view()){.devs .objs>*,.parts>*,.abt>*,.card,.send>*{animation:gel linear both;animation-timeline:view();animation-range:entry 0% entry 100%}@keyframes gel{from{transform:translateY(70px)}}}
+@media(prefers-reduced-motion:reduce){::view-transition-new(root),::view-transition-old(root){animation:none!important;-webkit-mask:none;mask:none}}
